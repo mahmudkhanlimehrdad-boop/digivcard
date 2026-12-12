@@ -100,16 +100,18 @@ float snoise(vec3 v){
 `;
 
 const TUNNEL_VERT = /* glsl */ `
-uniform float uTime; uniform float uSize; uniform float uSwirl; uniform float uScale;
+uniform float uTime; uniform float uScroll; uniform float uSize; uniform float uSwirl; uniform float uScale;
+uniform float uPixelRatio; uniform float uViewportScale;
 uniform vec3 uColLow; uniform vec3 uColHigh;
 uniform vec3 uCursor; uniform float uRepelRadius; uniform float uRepelStrength; uniform float uActivity;
 varying float vFade; varying vec3 vColor;
 ${SNOISE}
 void main() {
+  float flowTime = uTime + uScroll * 2.4;
   vec3 wp = vec3(position.x * 7.0, 0.0, position.z * 25.0);
   wp.x += position.y * 6.0;
-  float wn = snoise(vec3(wp.x * 0.08, wp.z * 0.08, uTime * 0.15)) * 2.0;
-  wn += snoise(vec3(wp.x * 0.16, wp.z * 0.16, uTime * 0.3)) * 0.8;
+  float wn = snoise(vec3(wp.x * 0.08, wp.z * 0.08, flowTime * 0.15)) * 2.0;
+  wn += snoise(vec3(wp.x * 0.16, wp.z * 0.16, flowTime * 0.3)) * 0.8;
 
   float tunnelR = 12.0;
   float currentSliceRadius = sqrt(max(0.0, 17.64 - position.z * position.z));
@@ -117,9 +119,9 @@ void main() {
   float normalizedX = wp.x / (maxSliceWidth + 0.001);
   float tunnelAngle = normalizedX * 3.14159265;
 
-  float jitterAngle = snoise(vec3(position.x * 15.0, position.y * 15.0, uTime * 0.1)) * 0.35;
-  float jitterZ = snoise(vec3(position.y * 15.0, position.z * 15.0, uTime * 0.1)) * 4.0;
-  float ambientSwirl = snoise(vec3(position.x * 5.0, position.y * 5.0, uTime * 0.2)) * 3.0;
+  float jitterAngle = snoise(vec3(position.x * 15.0, position.y * 15.0, flowTime * 0.1)) * 0.35;
+  float jitterZ = snoise(vec3(position.y * 15.0, position.z * 15.0, flowTime * 0.1)) * 4.0;
+  float ambientSwirl = snoise(vec3(position.x * 5.0, position.y * 5.0, flowTime * 0.2)) * 3.0;
   tunnelAngle += jitterAngle + ambientSwirl * uSwirl;
 
   float dynamicR = tunnelR - wn;
@@ -137,8 +139,8 @@ void main() {
   vColor = mix(uColLow, uColHigh, clamp(colMix, 0.0, 1.0));
   vFade = 1.0;
 
-  gl_PointSize = uSize * (10.0 / -mvPosition.z);
-  gl_PointSize = max(gl_PointSize, 1.5);
+  gl_PointSize = uSize * uPixelRatio * uViewportScale * (10.0 / max(1.0, -mvPosition.z));
+  gl_PointSize = max(gl_PointSize, 1.5 * uPixelRatio);
   gl_Position = projectionMatrix * mvPosition;
 }
 `;
@@ -156,7 +158,7 @@ void main() {
 `;
 
 const ATMO_VERT = /* glsl */ `
-attribute float size; attribute float seed; uniform float uTime; uniform vec2 uRes;
+attribute float size; attribute float seed; uniform float uTime; uniform vec2 uRes; uniform float uPixelRatio;
 varying float vA;
 vec3 warp(vec3 p, float t){ float c=0.9,a=1.9,b=0.02,s=0.05; p*=2.;
   p.x+=c*sin(s*t+a*p.y)+t*b; p.y+=c*cos(s*t+a*p.x); p.y+=c*sin(s*t+a*p.z)+t*b;
@@ -167,7 +169,9 @@ void main(){
   vec4 mv = modelViewMatrix * vec4(v, 1.0);
   float r = length(v); float farF = 1.0 - smoothstep(5.0, 6.5, r); float nearF = smoothstep(0.0, 0.5, -mv.z);
   vA = farF * nearF;
-  gl_PointSize = size * uRes.y / 900.0 / -mv.z; gl_PointSize = max(gl_PointSize, 1.0);
+  float minDim = min(uRes.x, uRes.y) / max(1.0, uPixelRatio);
+  gl_PointSize = size * uPixelRatio * clamp(minDim / 820.0, 0.8, 1.25) / max(0.5, -mv.z);
+  gl_PointSize = max(gl_PointSize, 1.2 * uPixelRatio);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -184,7 +188,7 @@ void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }
 `;
 
 const FINAL_PASS_FRAG = /* glsl */ `
-uniform float iTime; uniform sampler2D tDiffuse; uniform sampler2D bloomTexture; uniform sampler2D torusTexture; uniform sampler2D haloTexture;
+uniform float iTime; uniform vec2 uRes; uniform sampler2D tDiffuse; uniform sampler2D bloomTexture; uniform sampler2D torusTexture; uniform sampler2D haloTexture;
 uniform vec3 uBg; uniform vec3 uFlameA; uniform vec3 uFlameB; uniform float uFlameAmt;
 varying vec2 vUv;
 vec3 warp3d(vec3 pos, float t){ float curv=.8,a=1.9,b=0.7; pos*=2.;
@@ -194,15 +198,50 @@ vec3 warp3d(vec3 pos, float t){ float curv=.8,a=1.9,b=0.7; pos*=2.;
   return 0.5+0.5*cos(pos.xyz+vec3(1,2,4)); }
 void main(){
   vec2 uv = 2.*vUv - 1.;
-  vec3 w = pow(warp3d(vec3(uv.x, sin(uv.y), uv.y), iTime*1.5), vec3(1.5));
+  float asp = uRes.x / max(1.0, uRes.y);
+  vec2 warpUv = vec2(uv.x * clamp(asp, 0.65, 1.35), uv.y / clamp(asp, 0.72, 1.25));
+  vec3 w = pow(warp3d(vec3(warpUv.x, sin(warpUv.y), warpUv.y), iTime*1.5), vec3(1.5));
   vec3 flame = 1.5*uFlameA*w.x; flame*=w.y; flame += uFlameB*w.z;
   flame *= smoothstep(0.25, 1., abs(uv.y));
   float md = smoothstep(-0.7, 1., -uv.y*uv.x); flame *= md*md;
-  vec3 bg = uBg * (1.0 - 0.4 * length(uv));
+  vec3 bg = uBg * (1.0 - 0.35 * length(uv));
   vec3 halo = texture2D(haloTexture, vUv).xyz;
   gl_FragColor = vec4(bg + flame*uFlameAmt + texture2D(bloomTexture, vUv).xyz + texture2D(torusTexture, vUv).xyz + texture2D(tDiffuse, vUv).xyz + halo, 1.);
 }
 `;
+
+// Keep horizontal tunnel framing consistent across mobile portrait, tablet, and desktop landscape
+const BASE_VFOV = 45;
+const REF_ASPECT = 1.45;
+function computeResponsiveFov(w: number, h: number): number {
+  const aspect = Math.max(0.38, w / Math.max(1, h));
+  if (aspect >= REF_ASPECT) return BASE_VFOV;
+  const halfRefTan = Math.tan(THREE.MathUtils.degToRad(BASE_VFOV * 0.5)) * REF_ASPECT;
+  const vfov = 2 * THREE.MathUtils.radToDeg(Math.atan(halfRefTan / aspect));
+  return clamp(vfov, BASE_VFOV, 86);
+}
+
+function computeViewportScale(w: number, h: number): number {
+  return clamp(Math.min(w, h) / 820, 0.82, 1.2);
+}
+
+function readScrollProgress(): number {
+  const scrollingEl = document.scrollingElement || document.documentElement;
+  const scrollY = Math.max(
+    window.scrollY || 0,
+    window.pageYOffset || 0,
+    scrollingEl?.scrollTop || 0,
+    document.documentElement.scrollTop || 0,
+    document.body.scrollTop || 0
+  );
+  const totalHeight = Math.max(
+    scrollingEl?.scrollHeight || 0,
+    document.documentElement.scrollHeight || 0,
+    document.body.scrollHeight || 0
+  );
+  const maxScroll = Math.max(1, totalHeight - window.innerHeight);
+  return clamp(scrollY / maxScroll, 0, 1);
+}
 
 // Pre-allocated math helpers (zero per-frame GC allocation)
 const _ndc = new THREE.Vector3();
@@ -245,9 +284,14 @@ export const TunnelBackground: React.FC = () => {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
-    scene.fog = new THREE.Fog(0x000000, 0, 15);
+    scene.fog = new THREE.Fog(0x000000, 0, 18);
 
-    const camera = new THREE.PerspectiveCamera(45, w0 / h0, 0.1, 400);
+    const camera = new THREE.PerspectiveCamera(
+      computeResponsiveFov(w0, h0),
+      w0 / Math.max(1, h0),
+      0.1,
+      400
+    );
     camera.position.set(0, 0, 20);
     camera.layers.enable(LAYERS.TORUS_SCENE);
     camera.layers.enable(LAYERS.BLOOM_SCENE);
@@ -281,6 +325,7 @@ export const TunnelBackground: React.FC = () => {
     const FinalPass = {
       uniforms: {
         iTime: { value: 0 },
+        uRes: { value: new THREE.Vector2(w0 * dpr0, h0 * dpr0) },
         tDiffuse: { value: null as THREE.Texture | null },
         torusTexture: { value: null as THREE.Texture | null },
         bloomTexture: { value: null as THREE.Texture | null },
@@ -311,6 +356,7 @@ export const TunnelBackground: React.FC = () => {
     const tunnelGeo = new THREE.SphereGeometry(4.2, 200, 600);
     const uniforms = {
       uTime: { value: 0 },
+      uScroll: { value: 0 },
       uAppear: { value: prefersReducedMotion ? 1 : 0 },
       uColLow: { value: hexToVec3(COLOR_LOW) },
       uColHigh: { value: hexToVec3(COLOR_HIGH) },
@@ -319,6 +365,8 @@ export const TunnelBackground: React.FC = () => {
       uBrightness: { value: LOOK_BRIGHTNESS },
       uSwirl: { value: MOTION_SWIRL },
       uScale: { value: MOTION_SCALE },
+      uPixelRatio: { value: dpr0 },
+      uViewportScale: { value: computeViewportScale(w0, h0) },
       uCursor: { value: new THREE.Vector3() },
       uRepelRadius: { value: POINTER_RADIUS },
       uRepelStrength: { value: POINTER_STRENGTH },
@@ -361,6 +409,7 @@ export const TunnelBackground: React.FC = () => {
         uTime: { value: 0 },
         uColor: { value: hexToVec3(ATMO_COLOR) },
         uRes: { value: new THREE.Vector2(w0 * dpr0, h0 * dpr0) },
+        uPixelRatio: { value: dpr0 },
       },
       vertexShader: ATMO_VERT,
       fragmentShader: ATMO_FRAG,
@@ -373,18 +422,12 @@ export const TunnelBackground: React.FC = () => {
     const atmoPoints = new THREE.Points(atmoGeo, atmoMat);
     atmoPoints.frustumCulled = false;
     atmoPoints.layers.enable(LAYERS.ENTIRE_SCENE);
-    atmoPoints.onBeforeRender = () => {
-      const t = prefersReducedMotion ? 0 : performance.now() / 1000;
-      atmoMat.uniforms.uTime.value = t * ATMO_SPEED * 8.0;
-      atmoPoints.position.copy(camera.position);
-      finalPass.uniforms.iTime.value = t;
-    };
     scene.add(atmoPoints);
 
     // Interaction state (scroll & pointer)
-    let scrollTarget = 0;
-    let scrollSmooth = 0;
-    let scrollCurrent = 0;
+    let scrollTarget = readScrollProgress();
+    let scrollSmooth = scrollTarget;
+    let scrollCurrent = scrollTarget;
 
     const mouseTarget = { x: 0, y: 0 };
     const mouse = { x: 0, y: 0 };
@@ -395,12 +438,28 @@ export const TunnelBackground: React.FC = () => {
       activity: 0,
     };
 
+    let rafId = 0;
+    let paceTimerId = 0;
+    let disposed = false;
+    let reducedRafPending = false;
+
+    const requestReducedFrame = () => {
+      if (!prefersReducedMotion || disposed || reducedRafPending) return;
+      reducedRafPending = true;
+      rafId = window.requestAnimationFrame(() => {
+        reducedRafPending = false;
+        renderFrame();
+        if (Math.abs(scrollTarget - scrollCurrent) > 0.001) {
+          requestReducedFrame();
+        }
+      });
+    };
+
     const updateScrollTarget = () => {
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight
-      );
-      scrollTarget = clamp(window.scrollY / maxScroll, 0, 1);
+      scrollTarget = readScrollProgress();
+      if (prefersReducedMotion) {
+        requestReducedFrame();
+      }
     };
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -410,6 +469,18 @@ export const TunnelBackground: React.FC = () => {
       mouseTarget.y = -(e.clientY / h) * 2 - 1;
       POINTER.active = true;
       POINTER.lastMove = performance.now();
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      mouseTarget.x = (touch.clientX / w) * 2 - 1;
+      mouseTarget.y = -(touch.clientY / h) * 2 - 1;
+      POINTER.active = true;
+      POINTER.lastMove = performance.now();
+      updateScrollTarget();
     };
 
     const handleMouseOut = (e: MouseEvent) => {
@@ -426,7 +497,8 @@ export const TunnelBackground: React.FC = () => {
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
 
-      camera.aspect = w / h;
+      camera.fov = computeResponsiveFov(w, h);
+      camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
 
       torusComposer.setPixelRatio(dpr);
@@ -436,7 +508,11 @@ export const TunnelBackground: React.FC = () => {
       finalComposer.setPixelRatio(dpr);
       finalComposer.setSize(w, h);
 
+      uniforms.uPixelRatio.value = dpr;
+      uniforms.uViewportScale.value = computeViewportScale(w, h);
       atmoMat.uniforms.uRes.value.set(w * dpr, h * dpr);
+      atmoMat.uniforms.uPixelRatio.value = dpr;
+      finalPass.uniforms.uRes.value.set(w * dpr, h * dpr);
       updateScrollTarget();
     };
 
@@ -451,6 +527,9 @@ export const TunnelBackground: React.FC = () => {
 
     updateScrollTarget();
     window.addEventListener('scroll', updateScrollTarget, { passive: true });
+    document.addEventListener('scroll', updateScrollTarget, { passive: true, capture: true });
+    window.addEventListener('wheel', updateScrollTarget, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('mouseout', handleMouseOut, { passive: true });
     window.addEventListener('resize', handleResize);
@@ -482,9 +561,6 @@ export const TunnelBackground: React.FC = () => {
         ((POINTER.active && idle < 3 ? 1 : 0) - POINTER.activity) * 0.06;
     };
 
-    let rafId = 0;
-    let paceTimerId = 0;
-    let disposed = false;
     let t0 = performance.now() / 1000;
     let rollPhase = 0;
     const appearStart = performance.now();
@@ -524,23 +600,27 @@ export const TunnelBackground: React.FC = () => {
     const renderFrame = () => {
       if (disposed || contextLost) return;
 
+      // Poll scroll on every frame so even custom scroll containers or rapid flings stay responsive
+      scrollTarget = readScrollProgress();
+
       const t = prefersReducedMotion ? 0 : performance.now() / 1000;
       const dt = prefersReducedMotion ? 0 : Math.min(0.05, Math.max(0, t - t0));
       t0 = t;
 
-      // Double-damped scroll & pointer smoothing
-      scrollSmooth = Lerp(scrollSmooth, scrollTarget, 0.1);
-      scrollCurrent = Lerp(scrollCurrent, scrollSmooth, 0.06);
-      mouse.x = Lerp(mouse.x, mouseTarget.x, 0.06);
-      mouse.y = Lerp(mouse.y, mouseTarget.y, 0.06);
+      // Smooth responsive scroll & pointer damping
+      scrollSmooth = Lerp(scrollSmooth, scrollTarget, 0.2);
+      scrollCurrent = Lerp(scrollCurrent, scrollSmooth, 0.16);
+      mouse.x = Lerp(mouse.x, mouseTarget.x, 0.08);
+      mouse.y = Lerp(mouse.y, mouseTarget.y, 0.08);
 
       uniforms.uTime.value = t;
+      uniforms.uScroll.value = scrollCurrent;
 
       // Warp-fly down the tube; bank the flight toward the cursor
       camera.position.set(
         mouse.x * PARALLAX,
         mouse.y * PARALLAX,
-        20 - scrollCurrent * SCROLL_FLY
+        20 - scrollCurrent * (SCROLL_FLY * 0.85)
       );
       camera.lookAt(
         mouse.x * STEER,
@@ -549,9 +629,9 @@ export const TunnelBackground: React.FC = () => {
       );
       updatePointerWorld();
 
-      uniforms.uSwirl.value = MOTION_SWIRL * (1 + scrollCurrent * SCROLL_SWIRL);
+      uniforms.uSwirl.value = MOTION_SWIRL * (1 + scrollCurrent * (SCROLL_SWIRL * 1.4));
       rollPhase += dt * (MOTION_SPIN + scrollCurrent * SCROLL_ROLL);
-      group.rotation.z = rollPhase;
+      group.rotation.z = rollPhase + scrollCurrent * 2.2;
 
       uniforms.uCursor.value.copy(POINTER.world);
       uniforms.uActivity.value = POINTER.activity;
@@ -561,7 +641,9 @@ export const TunnelBackground: React.FC = () => {
         ? 1
         : Math.max(0, Math.min(1, (elapsed - 0.2) / 1.4));
 
+      atmoMat.uniforms.uTime.value = (t + scrollCurrent * 2.5) * ATMO_SPEED * 8.0;
       atmoPoints.position.copy(camera.position);
+      finalPass.uniforms.iTime.value = t + scrollCurrent * 1.6;
 
       // 3-composer layered pass sequence
       camera.layers.set(LAYERS.TORUS_SCENE);
@@ -602,6 +684,9 @@ export const TunnelBackground: React.FC = () => {
       window.clearTimeout(paceTimerId);
 
       window.removeEventListener('scroll', updateScrollTarget);
+      document.removeEventListener('scroll', updateScrollTarget, { capture: true });
+      window.removeEventListener('wheel', updateScrollTarget);
+      window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseout', handleMouseOut);
       window.removeEventListener('resize', handleResize);
@@ -634,7 +719,7 @@ export const TunnelBackground: React.FC = () => {
       ref={canvasRef}
       id="scene"
       aria-hidden="true"
-      className="no-print fixed inset-0 w-screen h-screen block pointer-events-none z-0"
+      className="no-print fixed inset-0 w-full h-full block pointer-events-none z-0"
     />
   );
 };
