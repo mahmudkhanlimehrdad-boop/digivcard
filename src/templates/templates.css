@@ -1,0 +1,1360 @@
+/* ==========================================================================
+   KartNegar Unified Card Template Architecture
+   Fixed DOM: .card > .face (.ph .lg .nm .rl .co) + .more (.row .soc .map)
+   Flip DOM:  .card.flip > .fl > (.fr > .face) + (.bk > .more)
+   Controlled purely by CSS Variables (--bg --fg --ac --r) + 1 layout class
+   ========================================================================== */
+
+.card-wrapper {
+  --bg: #ffffff;
+  --fg: #0f172a;
+  --ac: #0f766e;
+  --r: 16px;
+  --nd: #a3b1c6;
+  --nl: #ffffff;
+  --mx: 50%;
+  --my: 50%;
+  --card-font: "Vazirmatn", system-ui, sans-serif;
+
+  direction: rtl;
+  font-family: var(--card-font);
+  width: 100%;
+}
+
+.tilt-wrap {
+  perspective: 1000px;
+}
+
+.card {
+  position: relative;
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: var(--r);
+  padding: 1.35rem;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card .face {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.card .face-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.card .face-id {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.card .ph {
+  width: 68px;
+  height: 68px;
+  border-radius: 9999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.35rem;
+  background: var(--ac);
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.card .ph img,
+.card .ph canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card .lg {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  overflow: hidden;
+}
+
+.card .lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card .id-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.card .nm {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.card .rl {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ac);
+  margin: 0.15rem 0 0;
+}
+
+.card .co {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  margin: 0.1rem 0 0;
+}
+
+.card .bio {
+  font-size: 0.76rem;
+  line-height: 1.6;
+  opacity: 0.86;
+  margin: 0;
+}
+
+.card .more {
+  position: relative;
+  z-index: 2;
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.card .rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.card .row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.08);
+  font-size: 0.76rem;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  transition: opacity 0.15s ease;
+}
+
+.card .row:hover {
+  opacity: 0.85;
+}
+
+.card .row.full {
+  grid-column: 1 / -1;
+}
+
+.card .ltr {
+  direction: ltr;
+  unicode-bidi: plaintext;
+}
+
+.card .soc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+.card .soc a,
+.card .soc span.soc-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: rgba(128, 128, 128, 0.12);
+  color: inherit;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.card .soc a:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.card .map {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.08);
+  font-size: 0.74rem;
+  margin-top: 0.2rem;
+}
+
+.card .map a {
+  color: var(--ac);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.card .map a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   SHARED GLASSY BUTTON STYLE (.gb) - For dark or colorful templates only
+   ========================================================================== */
+.gb,
+.card .soc a.gb,
+.card .soc span.gb {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  color: #ffffff;
+  border-radius: 99px;
+  padding: 2px 14px;
+  min-height: 32px;
+}
+
+/* ==========================================================================
+   1. GLASS (.glass)
+   Gradient #0f172a -> #1e3a8a, radius 20px, 2 blurred blobs (#38bdf8, #a855f7)
+   ========================================================================== */
+.card.glass {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #f8fafc;
+  border-radius: var(--r, 20px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 48px -14px rgba(15, 23, 42, 0.55);
+}
+
+.card.glass::before,
+.card.glass::after {
+  content: "";
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 9999px;
+  filter: blur(34px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card.glass::before {
+  top: -45px;
+  right: -35px;
+  background: #38bdf8;
+  opacity: 0.55;
+}
+
+.card.glass::after {
+  bottom: -55px;
+  left: -35px;
+  background: #a855f7;
+  opacity: 0.55;
+}
+
+.card.glass .more {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  padding: 0.85rem;
+}
+
+.card.glass .row,
+.card.glass .map {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* ==========================================================================
+   2. NEUMORPHISM (.neumorphic) + 7 VARIANTS
+   Base: #e0e5ec, --nd:#a3b1c6, --nl:#fff, 12px 12px 24px / -12px -12px 24px
+   ========================================================================== */
+.card.neumorphic {
+  background: var(--bg, #e0e5ec);
+  color: var(--fg, #1e293b);
+  border-radius: var(--r, 22px);
+  box-shadow:
+    12px 12px 24px var(--nd),
+    -12px -12px 24px var(--nl),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.72),
+    inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.08);
+  border: none;
+}
+
+.card.neu-dark-stripe,
+.card.neu-night {
+  box-shadow:
+    12px 12px 24px var(--nd),
+    -12px -12px 24px var(--nl),
+    inset 1px 1px 1.5px rgba(255, 255, 255, 0.08),
+    inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.45);
+}
+
+.card.neumorphic .ph {
+  padding: 4px;
+  background: var(--bg, #e0e5ec);
+  box-shadow: inset 6px 6px 12px var(--nd), inset -6px -6px 12px var(--nl);
+}
+
+.card.neumorphic .ph img,
+.card.neumorphic .ph span {
+  border-radius: inherit;
+}
+
+.card.neumorphic .lg {
+  background: var(--bg, #e0e5ec);
+  border: none;
+  box-shadow: 4px 4px 8px var(--nd), -4px -4px 8px var(--nl);
+}
+
+.card.neumorphic .row,
+.card.neumorphic .soc a,
+.card.neumorphic .soc span.soc-item {
+  background: var(--bg, #e0e5ec);
+  border: none;
+  box-shadow: 4px 4px 8px var(--nd), -4px -4px 8px var(--nl);
+}
+
+.card.neumorphic .map {
+  background: var(--bg, #e0e5ec);
+  border: none;
+  box-shadow: inset 4px 4px 8px var(--nd), inset -4px -4px 8px var(--nl);
+}
+
+/* Variant 2.1: Centered Round Photo */
+.card.neu-center .face-top {
+  flex-direction: column;
+  text-align: center;
+}
+
+.card.neu-center .face-id {
+  flex-direction: column;
+  text-align: center;
+}
+
+.card.neu-center .ph {
+  width: 82px;
+  height: 82px;
+}
+
+.card.neu-center .lg {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Variant 2.2: Dark #2b2f3a with glowing #fb923c side stripe */
+.card.neu-dark-stripe {
+  --bg: #2b2f3a;
+  --fg: #f1f5f9;
+  --ac: #fb923c;
+  --nd: #191c24;
+  --nl: #3c4250;
+  padding-inline-start: 1.75rem;
+}
+
+.card.neu-dark-stripe::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  inset-inline-start: 0;
+  width: 6px;
+  border-radius: 99px;
+  background: var(--ac);
+  box-shadow: 0 0 14px var(--ac);
+}
+
+/* Variant 2.3: Capsule Header */
+.card.neu-capsule .face {
+  padding: 0.75rem 1rem;
+  border-radius: 999px;
+  box-shadow: 6px 6px 14px var(--nd), -6px -6px 14px var(--nl);
+}
+
+/* Variant 2.4: Wide Banner Photo */
+.card.neu-banner .face-top {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.card.neu-banner .face-id {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.card.neu-banner .ph {
+  width: 100%;
+  height: 112px;
+  border-radius: 16px;
+}
+
+.card.neu-banner .lg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+/* Variant 2.5: Horizontal Photo on Right (Start) */
+.card.neu-horizontal .face-top {
+  flex-direction: row;
+  align-items: center;
+}
+
+.card.neu-horizontal .ph {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+}
+
+/* Variant 2.6: Concentric Rings around Photo */
+.card.neu-rings .face-top {
+  flex-direction: column;
+  text-align: center;
+}
+
+.card.neu-rings .face-id {
+  flex-direction: column;
+  text-align: center;
+}
+
+.card.neu-rings .ph {
+  width: 84px;
+  height: 84px;
+  padding: 6px;
+  box-shadow:
+    inset 4px 4px 8px var(--nd),
+    inset -4px -4px 8px var(--nl),
+    0 0 0 6px var(--bg),
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl);
+}
+
+/* Variant 2.7: Night Neon Cyan Ring + Recessed Info Panel */
+.card.neu-night {
+  --bg: #171c26;
+  --fg: #e2e8f0;
+  --ac: #22d3ee;
+  --nd: #0c0f15;
+  --nl: #242c3b;
+}
+
+.card.neu-night .ph {
+  border: 2px solid var(--ac);
+  box-shadow:
+    0 0 18px rgba(34, 211, 238, 0.55),
+    inset 4px 4px 10px var(--nd);
+}
+
+.card.neu-night .more {
+  padding: 0.85rem;
+  border-radius: 16px;
+  box-shadow: inset 6px 6px 12px var(--nd), inset -6px -6px 12px var(--nl);
+}
+
+/* ==========================================================================
+   3. 3D TILT (.tilt) + GOLD (.tilt-gold) & TECH (.tech)
+   ========================================================================== */
+.card.tilt {
+  transition: transform 0.15s ease-out;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.card.tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(
+    circle 220px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.25),
+    transparent 70%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.tilt {
+    transform: none !important;
+  }
+  .card.tilt::after {
+    display: none;
+  }
+}
+
+.card.tilt-gold {
+  background: linear-gradient(145deg, #1a150c 0%, #3a2d12 100%);
+  color: #f1e3b8;
+  --ac: #d4af37;
+  border: 1px solid #d4af37;
+  box-shadow: 0 24px 45px -16px rgba(0, 0, 0, 0.65);
+}
+
+.card.tilt-gold .row,
+.card.tilt-gold .map {
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+/* ==========================================================================
+   15. TECH (.tech)
+   #0d1117, #c9d1d9, #58a6ff, 20x20 grid, 72px 4px square ph + dashed outline
+   ========================================================================== */
+.card.tech {
+  background-color: #0d1117;
+  background-image:
+    linear-gradient(rgba(88, 166, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(88, 166, 255, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: #c9d1d9;
+  --ac: #58a6ff;
+  border-radius: var(--r, 8px);
+  border: 1px solid rgba(88, 166, 255, 0.3);
+  box-shadow: 0 22px 44px -14px rgba(2, 6, 23, 0.75);
+}
+
+.card.tech .ph {
+  width: 72px;
+  height: 72px;
+  border-radius: 4px;
+  outline: 1.5px dashed var(--ac);
+  outline-offset: 4px;
+}
+
+.card.tech .row,
+.card.tech .map {
+  background: rgba(88, 166, 255, 0.07);
+  border: 1px solid rgba(88, 166, 255, 0.2);
+}
+
+/* ==========================================================================
+   4. FLIP CARDS (.card.flip > .fl > (.fr + .bk))
+   ========================================================================== */
+.card.flip {
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  perspective: 1100px;
+}
+
+.card.flip > .fl {
+  position: relative;
+  width: 100%;
+  min-height: 310px;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.card.flip.on > .fl {
+  transform: rotateY(180deg);
+}
+
+.card.flip .fr,
+.card.flip .bk {
+  position: relative;
+  width: 100%;
+  min-height: 310px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--r, 18px);
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.card.flip .bk {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  overflow-y: auto;
+}
+
+.card.flip .bk .more {
+  margin-top: 0.5rem;
+}
+
+.flip-hint {
+  font-size: 0.7rem;
+  opacity: 0.72;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* 4A: Luxury (White minimal front / Black + Gold #f5d27a back) */
+.card.flip-luxury .fr {
+  background: #ffffff;
+  color: #0f172a;
+  --ac: #b45309;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.15);
+}
+
+.card.flip-luxury .bk {
+  background: #0b0b0e;
+  color: #f5d27a;
+  --ac: #f5d27a;
+  border: 1px solid rgba(245, 210, 122, 0.4);
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.6);
+}
+
+.card.flip-luxury .bk .row,
+.card.flip-luxury .bk .map {
+  background: rgba(245, 210, 122, 0.08);
+  border: 1px solid rgba(245, 210, 122, 0.2);
+}
+
+/* 4B: Sun & Night (Orange sun front / Starry night back) */
+.card.flip-sun-night .fr {
+  background: linear-gradient(145deg, #fb923c 0%, #ea580c 100%);
+  color: #fff7ed;
+  --ac: #fef08a;
+  box-shadow: 0 18px 36px -14px rgba(234, 88, 12, 0.45);
+}
+
+.card.flip-sun-night .fr::before {
+  content: "";
+  position: absolute;
+  top: -32px;
+  left: -32px;
+  width: 120px;
+  height: 120px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fde047 0%, rgba(253, 224, 71, 0.15) 70%);
+  pointer-events: none;
+}
+
+.card.flip-sun-night .bk {
+  background-color: #0b1026;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20% 25%, #ffffff 90%, transparent 100%),
+    radial-gradient(2px 2px at 78% 18%, #fde047 90%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 45% 70%, #ffffff 90%, transparent 100%),
+    radial-gradient(1px 1px at 85% 65%, #93c5fd 90%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 15% 80%, #ffffff 90%, transparent 100%);
+  color: #e2e8f0;
+  --ac: #fde047;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* 4C: Memphis Yellow front / Formal White & Navy back */
+.card.flip-memphis .fr {
+  background: #fde047;
+  color: #1e1b4b;
+  --ac: #ec4899;
+  border: 2px solid #1e1b4b;
+}
+
+.card.flip-memphis .fr::before {
+  content: "";
+  position: absolute;
+  bottom: -24px;
+  right: -20px;
+  width: 96px;
+  height: 96px;
+  border-radius: 9999px;
+  background: #ec4899;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.card.flip-memphis .fr::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  width: 0;
+  height: 0;
+  border-left: 24px solid transparent;
+  border-right: 24px solid transparent;
+  border-bottom: 42px solid #2563eb;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.card.flip-memphis .bk {
+  background: #ffffff;
+  color: #0f172a;
+  --ac: #1e3a8a;
+  border: 2px solid #1e3a8a;
+}
+
+/* 4D: Neon Cyan #00e5ff front / Kraft Paper #d9c2a0 dashed back */
+.card.flip-kraft .fr {
+  background: #00e5ff;
+  color: #082f49;
+  --ac: #0c4a6e;
+  border: 2px solid #082f49;
+}
+
+.card.flip-kraft .bk {
+  background: #d9c2a0;
+  color: #3f2713;
+  --ac: #78350f;
+  border: 2px dashed #78350f;
+}
+
+.card.flip-kraft .bk .row,
+.card.flip-kraft .bk .map {
+  background: rgba(120, 53, 15, 0.09);
+  border: 1px dashed rgba(120, 53, 15, 0.35);
+}
+
+/* ==========================================================================
+   13. NEON FLIP VARIANTS (Cyan, Vertical, Cyberpunk, Matrix)
+   ========================================================================== */
+/* 13A: Neon Cyan */
+.card.flip-neon-cyan .fr,
+.card.flip-neon-cyan .bk {
+  background: #0b0b1a;
+  color: #e2e8f0;
+  --ac: #22ffd0;
+  border: 1px solid #22ffd0;
+  box-shadow:
+    0 0 20px rgba(34, 255, 208, 0.5),
+    inset 0 0 18px rgba(34, 255, 208, 0.18);
+}
+
+.card.flip-neon-cyan .nm {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(34, 255, 208, 0.85);
+}
+
+/* 13B: Vertical Flip (rotateX) */
+.card.flip-vertical.on > .fl {
+  transform: rotateX(180deg);
+}
+
+.card.flip-vertical .bk {
+  transform: rotateX(180deg);
+}
+
+.card.flip-vertical .fr,
+.card.flip-vertical .bk {
+  background: linear-gradient(150deg, #1a0b2e 0%, #3b0764 100%);
+  color: #faf5ff;
+  --ac: #ff2bd6;
+  border: 1px solid rgba(255, 43, 214, 0.45);
+  box-shadow: 0 18px 36px -14px rgba(255, 43, 214, 0.35);
+}
+
+/* 13C: Cyberpunk */
+.card.flip-cyberpunk .fr,
+.card.flip-cyberpunk .bk {
+  background: #0a0a0a;
+  color: #f8fafc;
+  --ac: #fcee0a;
+  border: 1px solid rgba(252, 238, 10, 0.55);
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(
+    0 14px,
+    14px 0,
+    100% 0,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    0 100%
+  );
+}
+
+.card.flip-cyberpunk .fr::before,
+.card.flip-cyberpunk .bk::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 46%;
+  height: 5px;
+  background: #fcee0a;
+}
+
+/* 13D: Matrix (flips on hover AND click .on) */
+@media (hover: hover) {
+  .card.flip-matrix:hover > .fl {
+    transform: rotateY(180deg);
+  }
+}
+
+.card.flip-matrix .fr,
+.card.flip-matrix .bk {
+  background-color: #02130a;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 255, 102, 0.07) 0 2px,
+    transparent 2px 4px
+  );
+  color: #b8ffcf;
+  --ac: #00ff66;
+  border: 1px solid rgba(0, 255, 102, 0.4);
+  font-family: "Vazirmatn", "JetBrains Mono", monospace;
+}
+
+.card.flip-matrix .nm {
+  text-shadow: 0 0 8px rgba(0, 255, 102, 0.6);
+}
+
+/* ==========================================================================
+   14. HOLOGRAM (.holo)
+   ========================================================================== */
+@keyframes holoShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.card.holo .fr,
+.card.holo .bk {
+  background:
+    linear-gradient(
+      115deg,
+      rgba(244, 114, 182, 0.36),
+      rgba(168, 85, 247, 0.34),
+      rgba(52, 211, 153, 0.34),
+      rgba(56, 189, 248, 0.36),
+      rgba(244, 114, 182, 0.36)
+    ),
+    #0f0c29;
+  background-size: 300% 300%;
+  animation: holoShift 6s linear infinite;
+  color: #ffffff;
+  --ac: #a7f3d0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 22px 44px -14px rgba(15, 12, 41, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.holo .fr,
+  .card.holo .bk {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   5. PIXEL: GAMEBOY (.gameboy)
+   ========================================================================== */
+.card.gameboy {
+  background: #cfcab5;
+  color: #0f380f;
+  --ac: #0f380f;
+  border: 4px solid #8b8a76;
+  border-radius: 0;
+  box-shadow:
+    4px 4px 0 #a09b84,
+    8px 8px 0 #7d7966,
+    12px 12px 0 #5d5a4b;
+  padding: 1rem 1rem 4.75rem;
+}
+
+.card.gameboy .face,
+.card.gameboy .more {
+  background: #9bbc0f;
+  color: #0f380f;
+  border: 5px solid #6b6b5a;
+  padding: 0.85rem;
+  border-radius: 2px 2px 2px 26px;
+}
+
+.card.gameboy .more {
+  margin-top: 0.75rem;
+}
+
+.card.gameboy .nm {
+  font-family: "Press Start 2P", "Vazirmatn", monospace;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.card.gameboy .ph {
+  border-radius: 0;
+  border: 3px solid #0f380f;
+  background: #8bac0f;
+  color: #0f380f;
+  image-rendering: pixelated;
+}
+
+.card.gameboy .row,
+.card.gameboy .map,
+.card.gameboy .soc a,
+.card.gameboy .soc span.soc-item {
+  border-radius: 0;
+  background: rgba(15, 56, 15, 0.12);
+  border: 2px solid #0f380f;
+  color: #0f380f;
+}
+
+/* Bottom D-pad cross (::after) + A/B buttons (::before) */
+.card.gameboy::after {
+  content: "";
+  position: absolute;
+  bottom: 14px;
+  right: 22px;
+  width: 44px;
+  height: 44px;
+  background:
+    linear-gradient(#27272a, #27272a) center / 14px 44px no-repeat,
+    linear-gradient(#27272a, #27272a) center / 44px 14px no-repeat;
+  pointer-events: none;
+}
+
+.card.gameboy::before {
+  content: "";
+  position: absolute;
+  bottom: 22px;
+  left: 24px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #a8123e;
+  box-shadow: 26px -10px 0 #a8123e;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   6. PIXEL: TRADING CARD (.trading-card)
+   ========================================================================== */
+.card.trading-card {
+  background-color: #f2c230;
+  background-image:
+    linear-gradient(45deg, rgba(43, 29, 0, 0.06) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(43, 29, 0, 0.06) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(43, 29, 0, 0.06) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(43, 29, 0, 0.06) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  color: #2b1d00;
+  --ac: #d62839;
+  border: 4px solid #2b1d00;
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 #5c3a00;
+  padding: 0.95rem;
+}
+
+.card.trading-card .face-top {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.card.trading-card .face-id {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.card.trading-card .id-text {
+  background: #ffffff;
+  border: 3px solid #18181b;
+  padding: 0.45rem 0.7rem;
+}
+
+.card.trading-card .ph {
+  width: 100%;
+  height: 132px;
+  border-radius: 2px;
+  border: 3px solid #18181b;
+  box-shadow: inset 0 0 0 3px #ffffff;
+}
+
+.card.trading-card .lg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: #ffffff;
+  border: 2px solid #18181b;
+  border-radius: 4px;
+}
+
+.card.trading-card .more {
+  background: #fff3c4;
+  border: 3px solid #2b1d00;
+  border-radius: 4px;
+  padding: 0.75rem;
+}
+
+.card.trading-card .row,
+.card.trading-card .map {
+  background: rgba(255, 255, 255, 0.65);
+  border: 2px solid #2b1d00;
+  border-radius: 2px;
+}
+
+.card.trading-card .soc a,
+.card.trading-card .soc span.soc-item {
+  background: #d62839;
+  color: #ffffff;
+  border: 2px solid #2b1d00;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #2b1d00;
+}
+
+/* ==========================================================================
+   7. CLASSIC (.classic) & FORMAL (.formal)
+   ========================================================================== */
+.card.classic {
+  background: #faf7f0;
+  color: #1e293b;
+  --ac: #8a6d3b;
+  border: 1px solid rgba(138, 109, 59, 0.35);
+  border-radius: var(--r, 8px);
+  padding: 1.5rem;
+  box-shadow: 0 14px 30px -14px rgba(15, 23, 42, 0.14);
+}
+
+.card.classic::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid #8a6d3b;
+  pointer-events: none;
+  border-radius: calc(max(var(--r, 8px) - 4px, 0px));
+}
+
+.card.classic .ph {
+  border-radius: 0;
+  border: 2px solid #8a6d3b;
+}
+
+.card.formal {
+  background: #ffffff;
+  color: #0f172a;
+  --ac: #1e3a8a;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--r, 6px);
+  box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.12);
+}
+
+.card.formal .face {
+  padding-bottom: 0.85rem;
+  border-bottom: 3px double #334155;
+}
+
+.card.formal .ph {
+  width: 64px;
+  height: 80px;
+  border-radius: 4px;
+  border: 1px solid #94a3b8;
+}
+
+/* ==========================================================================
+   8. YOUTH (.youth)
+   #1b1b3a -> #3a0ca3, #ff7a18 accent, 22px radius, Lalezar title, top angled bar
+   ========================================================================== */
+.card.youth {
+  background: linear-gradient(155deg, #1b1b3a 0%, #3a0ca3 100%);
+  color: #ffffff;
+  --ac: #ff7a18;
+  border-radius: var(--r, 22px);
+  text-align: center;
+  padding-top: 2rem;
+}
+
+.card.youth::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 96px;
+  background: var(--ac);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 0 100%);
+  z-index: 1;
+}
+
+.card.youth .face-top,
+.card.youth .face-id {
+  flex-direction: column;
+  text-align: center;
+}
+
+.card.youth .ph {
+  width: 96px;
+  height: 96px;
+  border: 4px solid #ffffff;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25);
+}
+
+.card.youth .lg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+.card.youth .nm {
+  font-family: "Lalezar", "Vazirmatn", sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.01em;
+}
+
+.card.youth .row,
+.card.youth .map {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   9. GIRL (.girl)
+   #ffd6e8 -> #e9d5ff, #5b2a5e text, #ec4899 accent, 28px radius, soft circles
+   ========================================================================== */
+.card.girl {
+  background: linear-gradient(145deg, #ffd6e8 0%, #e9d5ff 100%);
+  color: #5b2a5e;
+  --ac: #ec4899;
+  border-radius: var(--r, 28px);
+  text-align: center;
+  box-shadow: 0 18px 36px -14px rgba(236, 72, 153, 0.28);
+}
+
+.card.girl::before {
+  content: "";
+  position: absolute;
+  top: -28px;
+  right: -28px;
+  width: 120px;
+  height: 120px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+.card.girl::after {
+  content: "";
+  position: absolute;
+  bottom: -18px;
+  left: 18px;
+  width: 70px;
+  height: 70px;
+  border-radius: 9999px;
+  background: rgba(236, 72, 153, 0.2);
+  pointer-events: none;
+}
+
+.card.girl .face-top,
+.card.girl .face-id {
+  flex-direction: column;
+  text-align: center;
+}
+
+.card.girl .lg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.card.girl .row,
+.card.girl .map {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.card.girl .soc {
+  justify-content: center;
+}
+
+.card.girl .soc a,
+.card.girl .soc span.soc-item {
+  background: #ec4899;
+  color: #ffffff;
+  border: none;
+  border-radius: 99px;
+}
+
+/* ==========================================================================
+   10. STRIP (.strip)
+   #0f2a4a -> #1e5aa8, #38bdf8 accent, 10px radius, 84px angled vertical strip
+   ========================================================================== */
+.card.strip {
+  background: linear-gradient(135deg, #0f2a4a 0%, #1e5aa8 100%);
+  color: #ffffff;
+  --ac: #38bdf8;
+  border-radius: var(--r, 10px);
+  padding-inline-start: 104px;
+  min-height: 230px;
+}
+
+.card.strip::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 84px;
+  background: var(--ac);
+  clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%);
+  z-index: 1;
+}
+
+.card.strip .ph {
+  position: absolute;
+  top: 22px;
+  inset-inline-start: -86px;
+  width: 62px;
+  height: 62px;
+  border-radius: 12px;
+  border: 3px solid #ffffff;
+  transform: rotate(-6deg);
+  z-index: 3;
+}
+
+.card.strip .row,
+.card.strip .map {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   11. ISOMETRIC (.isometric)
+   #e6f2e0 -> #cfe8c6, #1f3d1c text, #3f7d2c accent, 3D stepped extrusion
+   ========================================================================== */
+.card.isometric {
+  background: linear-gradient(145deg, #e6f2e0 0%, #cfe8c6 100%);
+  color: #1f3d1c;
+  --ac: #3f7d2c;
+  border-radius: var(--r, 14px);
+  text-align: center;
+  transform: rotateX(14deg) rotateY(-18deg) rotateZ(3deg);
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+  box-shadow:
+    1px 1px 0 #1f3d1c,
+    2px 2px 0 #2c5a28,
+    3px 3px 0 #1f3d1c,
+    4px 4px 0 #2c5a28,
+    5px 5px 0 #1f3d1c,
+    6px 6px 0 #2c5a28,
+    7px 7px 0 #1f3d1c,
+    8px 8px 0 #2c5a28,
+    22px 30px 40px rgba(0, 0, 0, 0.35);
+}
+
+.card.isometric:hover {
+  transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+}
+
+.card.isometric .face-top,
+.card.isometric .face-id {
+  flex-direction: column;
+  text-align: center;
+}
+
+.card.isometric .lg {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.card.isometric .row,
+.card.isometric .map {
+  background: rgba(31, 61, 28, 0.08);
+}
+
+/* ==========================================================================
+   12. ARCH SUNSET (.arch)
+   #4c1d95 -> #f97316, #fde68a accent, 24px radius, arch photo 86x108
+   ========================================================================== */
+.card.arch {
+  background: linear-gradient(145deg, #4c1d95 0%, #f97316 100%);
+  color: #ffffff;
+  --ac: #fde68a;
+  border-radius: var(--r, 24px);
+  box-shadow: 0 20px 40px -15px rgba(76, 29, 149, 0.55);
+}
+
+.card.arch .ph {
+  width: 86px;
+  height: 108px;
+  border-radius: 60px 60px 8px 8px;
+  border: 2px solid rgba(253, 230, 138, 0.7);
+}
+
+.card.arch .row,
+.card.arch .map {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ==========================================================================
+   Responsive Narrow Screen Polish
+   ========================================================================== */
+@media (max-width: 420px) {
+  .card {
+    padding: 1.05rem;
+  }
+  .card .rows {
+    grid-template-columns: 1fr;
+  }
+  .card .row span,
+  .card .bio,
+  .card .nm {
+    overflow-wrap: anywhere;
+  }
+  .card.flip > .fl,
+  .card.flip .fr,
+  .card.flip .bk {
+    min-height: 290px;
+  }
+  .card.flip .fr,
+  .card.flip .bk {
+    padding: 1.05rem;
+  }
+  .card.gameboy .nm {
+    font-size: 0.78rem;
+  }
+  .card.isometric {
+    transform: none;
+  }
+  .card.strip {
+    padding-inline-start: 88px;
+  }
+  .card.strip::before {
+    width: 72px;
+  }
+  .card.strip .ph {
+    inset-inline-start: -76px;
+    width: 54px;
+    height: 54px;
+  }
+}

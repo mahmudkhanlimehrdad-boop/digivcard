@@ -1,0 +1,8 @@
+{
+  "name": "Remix کارت‌نگار | کارت ویزیت الکترونیکی",
+  "description": "وب‌اپ فارسی و راست‌چین ساخت کارت ویزیت الکترونیکی حرفه‌ای ویژه عموم مردم و اصناف با ۸ قالب متنوع، پیش‌نمایش زنده و خروجی vCard",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, contact info, and active subscription plan.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro", "enterprise"]
+        },
+        "planExpiresAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "plan", "createdAt", "updatedAt"]
+    },
+    "BusinessCard": {
+      "title": "BusinessCard",
+      "description": "Digital business card owned by a user with template, contact, social, map, appearance, and QR configuration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "guild": {
+          "type": "string",
+          "enum": ["restaurant", "clinic", "shop", "salon", "lawyer", "freelancer", "realestate", "auto", "bakery", "pharmacy", "gold", "construction", "academy", "fitness", "electronics", "photography", "travel", "other"]
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "jobTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 350
+        },
+        "bankCardNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "workingHours": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "avatarDataUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "socials": {
+          "type": "object"
+        },
+        "maps": {
+          "type": "object"
+        },
+        "location": {
+          "type": "object"
+        },
+        "geohash": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "nearbyVisible": {
+          "type": "boolean"
+        },
+        "mapQuery": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "appearance": {
+          "type": "object"
+        },
+        "qr": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "slug", "guild", "templateId", "fullName", "phone", "appearance", "createdAt", "updatedAt"]
+    },
+    "CardSlugIndex": {
+      "title": "CardSlugIndex",
+      "description": "Maps unique public slug to cardId and ownerId for direct document lookup without listing cards.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "cardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slug", "cardId", "ownerId", "createdAt"]
+    },
+    "CardStats": {
+      "title": "CardStats",
+      "description": "View and interaction counters for a business card.",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "totalViews": {
+          "type": "integer"
+        },
+        "totalCalls": {
+          "type": "integer"
+        },
+        "totalSms": {
+          "type": "integer"
+        },
+        "totalShares": {
+          "type": "integer"
+        },
+        "totalVCardDownloads": {
+          "type": "integer"
+        },
+        "totalMapClicks": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["cardId", "ownerId", "totalViews", "totalCalls", "totalSms", "totalShares", "totalVCardDownloads", "totalMapClicks", "updatedAt"]
+    },
+    "PaymentTransaction": {
+      "title": "PaymentTransaction",
+      "description": "Subscription upgrade transaction record created via PaymentGateway interface.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["free", "pro", "enterprise"]
+        },
+        "amountToman": {
+          "type": "integer"
+        },
+        "gateway": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "authority": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "refId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "verified", "failed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "planId", "amountToman", "gateway", "status", "createdAt", "updatedAt"]
+    },
+    "NearbyDirectoryCard": {
+      "title": "NearbyDirectoryCard",
+      "description": "Public geohash-indexed business card record for opted-in spatial discovery on /nearby (contains no private PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "guild": { "type": "string", "enum": ["restaurant", "clinic", "shop", "salon", "lawyer", "freelancer", "realestate", "auto", "bakery", "pharmacy", "gold", "construction", "academy", "fitness", "electronics", "photography", "travel", "other"] },
+        "templateId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "jobTitle": { "type": "string", "maxLength": 140 },
+        "companyName": { "type": "string", "maxLength": 140 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 32 },
+        "website": { "type": "string", "maxLength": 300 },
+        "address": { "type": "string", "maxLength": 350 },
+        "workingHours": { "type": "string", "maxLength": 140 },
+        "logoDataUrl": { "type": "string", "maxLength": 2000 },
+        "avatarDataUrl": { "type": "string", "maxLength": 2000 },
+        "socials": { "type": "object" },
+        "maps": { "type": "object" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "geohash": { "type": "string", "minLength": 3, "maxLength": 16, "pattern": "^[0-9b-hjkmnp-z]+$" },
+        "nearbyVisible": { "type": "boolean" },
+        "isSampleB": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "slug", "guild", "templateId", "fullName", "phone", "lat", "lng", "geohash", "nearbyVisible", "updatedAt"]
+    },
+    "NearbyReport": {
+      "title": "NearbyReport",
+      "description": "User-submitted report on a public nearby card (deletable by reporter for undo).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cardId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "enum": ["wrong_location", "closed_business", "wrong_contact", "spam"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "cardId", "reporterId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and subscription tier state."
+    },
+    "/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/BusinessCard" },
+      "description": "User business cards; readable individually by ID, writable/listable only by ownerId."
+    },
+    "/slugs/{slug}": {
+      "schema": { "$ref": "#/entities/CardSlugIndex" },
+      "description": "Public slug lookup table mapping /c/{slug} to cardId."
+    },
+    "/cardStats/{cardId}": {
+      "schema": { "$ref": "#/entities/CardStats" },
+      "description": "Card analytics counters readable by ownerId and incremented +1 per interaction."
+    },
+    "/paymentTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/PaymentTransaction" },
+      "description": "User payment gateway transactions."
+    },
+    "/nearbyDirectory/{cardId}": {
+      "schema": { "$ref": "#/entities/NearbyDirectoryCard" },
+      "description": "Public geohash-indexed spatial discovery directory containing only opted-in cards."
+    },
+    "/nearbyReports/{reportId}": {
+      "schema": { "$ref": "#/entities/NearbyReport" },
+      "description": "Reports submitted by authenticated users with support for undo deletion."
+    }
+  }
+}

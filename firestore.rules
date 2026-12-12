@@ -1,0 +1,541 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 3 && slug.size() <= 80 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidPlan(plan) {
+      return plan in ['free', 'pro', 'enterprise'];
+    }
+
+    function isValidGuild(guild) {
+      return guild in [
+        'restaurant',
+        'clinic',
+        'shop',
+        'salon',
+        'lawyer',
+        'freelancer',
+        'realestate',
+        'auto',
+        'bakery',
+        'pharmacy',
+        'gold',
+        'construction',
+        'academy',
+        'fitness',
+        'electronics',
+        'photography',
+        'travel',
+        'other'
+      ];
+    }
+
+    // 1. Users Collection (Private PII & Subscription Plan)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'plan', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'phoneNumber',
+          'plan',
+          'planExpiresAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidPlan(data.plan)
+        && isOptionalString(data, 'displayName', 120)
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'phoneNumber', 32)
+        && isOptionalString(data, 'planExpiresAt', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'phoneNumber',
+          'plan',
+          'planExpiresAt',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Business Cards Collection
+    function isValidCard(data, cardId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'slug',
+          'guild',
+          'templateId',
+          'fullName',
+          'phone',
+          'appearance',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'slug',
+          'guild',
+          'templateId',
+          'fullName',
+          'jobTitle',
+          'companyName',
+          'bio',
+          'phone',
+          'email',
+          'website',
+          'address',
+          'bankCardNumber',
+          'workingHours',
+          'logoDataUrl',
+          'avatarDataUrl',
+          'socials',
+          'maps',
+          'location',
+          'geohash',
+          'nearbyVisible',
+          'mapQuery',
+          'appearance',
+          'qr',
+          'createdAt',
+          'updatedAt',
+          'isDemo'
+        ])
+        && data.id is string
+        && data.id == cardId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidSlug(data.slug)
+        && isValidGuild(data.guild)
+        && data.templateId is string
+        && data.templateId.size() >= 2
+        && data.templateId.size() <= 40
+        && data.fullName is string
+        && data.fullName.size() >= 1
+        && data.fullName.size() <= 120
+        && isOptionalString(data, 'jobTitle', 140)
+        && isOptionalString(data, 'companyName', 140)
+        && isOptionalString(data, 'bio', 500)
+        && data.phone is string
+        && data.phone.size() >= 5
+        && data.phone.size() <= 32
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'website', 300)
+        && isOptionalString(data, 'address', 350)
+        && isOptionalString(data, 'bankCardNumber', 32)
+        && isOptionalString(data, 'workingHours', 140)
+        && isOptionalString(data, 'logoDataUrl', 2000)
+        && isOptionalString(data, 'avatarDataUrl', 2000)
+        && isOptionalString(data, 'geohash', 16)
+        && isOptionalString(data, 'mapQuery', 200)
+        && data.appearance is map
+        && (!('socials' in data) || data.socials is map)
+        && (!('maps' in data) || data.maps is map)
+        && (!('location' in data) || data.location is map)
+        && (!('nearbyVisible' in data) || data.nearbyVisible is bool)
+        && (!('qr' in data) || data.qr is map)
+        && (!('isDemo' in data) || data.isDemo is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /cards/{cardId} {
+      // Public visitors can read an individual published card by ID (via /slugs/{slug})
+      allow get: if isValidId(cardId);
+      // List queries strictly enforced to the owner's own cards
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(cardId)
+        && isValidCard(incoming(), cardId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(cardId)
+        && existing().ownerId == request.auth.uid
+        && isValidCard(incoming(), cardId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug',
+          'guild',
+          'templateId',
+          'fullName',
+          'jobTitle',
+          'companyName',
+          'bio',
+          'phone',
+          'email',
+          'website',
+          'address',
+          'bankCardNumber',
+          'workingHours',
+          'logoDataUrl',
+          'avatarDataUrl',
+          'socials',
+          'maps',
+          'location',
+          'geohash',
+          'nearbyVisible',
+          'mapQuery',
+          'appearance',
+          'qr',
+          'updatedAt',
+          'isDemo'
+        ]);
+      allow delete: if isSignedIn()
+        && isValidId(cardId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Public Slug Index Collection
+    function isValidSlugDoc(data, slug) {
+      return data.keys().hasAll(['slug', 'cardId', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['slug', 'cardId', 'ownerId', 'createdAt'])
+        && data.slug is string
+        && data.slug == slug
+        && isValidSlug(data.slug)
+        && data.cardId is string
+        && isValidId(data.cardId)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    match /slugs/{slug} {
+      // Single-doc lookup for public route /c/{slug} and slug availability check
+      allow get: if isValidSlug(slug);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidSlug(slug)
+        && isValidSlugDoc(incoming(), slug)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/cards/$(incoming().cardId))
+        && get(/databases/$(database)/documents/cards/$(incoming().cardId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidSlug(slug)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 4. Card Analytics & Interaction Counters
+    function isValidCardStats(data, cardId) {
+      return data.keys().hasAll([
+          'cardId',
+          'ownerId',
+          'totalViews',
+          'totalCalls',
+          'totalSms',
+          'totalShares',
+          'totalVCardDownloads',
+          'totalMapClicks',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cardId',
+          'ownerId',
+          'totalViews',
+          'totalCalls',
+          'totalSms',
+          'totalShares',
+          'totalVCardDownloads',
+          'totalMapClicks',
+          'updatedAt'
+        ])
+        && data.cardId is string
+        && data.cardId == cardId
+        && isValidId(data.cardId)
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.totalViews is int && data.totalViews >= 0
+        && data.totalCalls is int && data.totalCalls >= 0
+        && data.totalSms is int && data.totalSms >= 0
+        && data.totalShares is int && data.totalShares >= 0
+        && data.totalVCardDownloads is int && data.totalVCardDownloads >= 0
+        && data.totalMapClicks is int && data.totalMapClicks >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isCounterStepValid(field) {
+      return incoming()[field] == existing()[field] || incoming()[field] == existing()[field] + 1;
+    }
+
+    match /cardStats/{cardId} {
+      allow get: if isSignedIn() && isValidId(cardId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(cardId)
+        && isValidCardStats(incoming(), cardId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().totalViews == 0
+        && incoming().totalCalls == 0
+        && incoming().totalSms == 0
+        && incoming().totalShares == 0
+        && incoming().totalVCardDownloads == 0
+        && incoming().totalMapClicks == 0
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/cards/$(cardId));
+      // Visitors on /c/{slug} may increment interaction counters strictly by +1
+      allow update: if isValidId(cardId)
+        && isValidCardStats(incoming(), cardId)
+        && incoming().cardId == existing().cardId
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalViews',
+          'totalCalls',
+          'totalSms',
+          'totalShares',
+          'totalVCardDownloads',
+          'totalMapClicks',
+          'updatedAt'
+        ])
+        && isCounterStepValid('totalViews')
+        && isCounterStepValid('totalCalls')
+        && isCounterStepValid('totalSms')
+        && isCounterStepValid('totalShares')
+        && isCounterStepValid('totalVCardDownloads')
+        && isCounterStepValid('totalMapClicks');
+      allow delete: if isSignedIn()
+        && isValidId(cardId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 5. Payment Transactions
+    function isValidTransaction(data, txId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'planId',
+          'amountToman',
+          'gateway',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'planId',
+          'amountToman',
+          'gateway',
+          'authority',
+          'refId',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == txId
+        && isValidId(data.id)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidPlan(data.planId)
+        && data.amountToman is int && data.amountToman >= 0 && data.amountToman <= 100000000
+        && data.gateway is string && data.gateway.size() >= 1 && data.gateway.size() <= 40
+        && isOptionalString(data, 'authority', 128)
+        && isOptionalString(data, 'refId', 128)
+        && data.status in ['pending', 'verified', 'failed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /paymentTransactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (resource == null || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(txId)
+        && isValidTransaction(incoming(), txId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(txId)
+        && existing().userId == request.auth.uid
+        && existing().status == 'pending'
+        && isValidTransaction(incoming(), txId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().planId == existing().planId
+        && incoming().amountToman == existing().amountToman
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'authority',
+          'refId',
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 6. Nearby Public Geohash Directory (Strictly opted-in, no personal PII)
+    function isValidNearbyDirectoryCard(data, cardId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'slug',
+          'guild',
+          'templateId',
+          'fullName',
+          'phone',
+          'lat',
+          'lng',
+          'geohash',
+          'nearbyVisible',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'slug',
+          'guild',
+          'templateId',
+          'fullName',
+          'jobTitle',
+          'companyName',
+          'bio',
+          'phone',
+          'website',
+          'address',
+          'workingHours',
+          'logoDataUrl',
+          'avatarDataUrl',
+          'socials',
+          'maps',
+          'lat',
+          'lng',
+          'geohash',
+          'nearbyVisible',
+          'isSampleB',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == cardId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidSlug(data.slug)
+        && isValidGuild(data.guild)
+        && data.templateId is string && data.templateId.size() >= 2 && data.templateId.size() <= 40
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && isOptionalString(data, 'jobTitle', 140)
+        && isOptionalString(data, 'companyName', 140)
+        && isOptionalString(data, 'bio', 500)
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 32
+        && isOptionalString(data, 'website', 300)
+        && isOptionalString(data, 'address', 350)
+        && isOptionalString(data, 'workingHours', 140)
+        && isOptionalString(data, 'logoDataUrl', 2000)
+        && isOptionalString(data, 'avatarDataUrl', 2000)
+        && (!('socials' in data) || data.socials is map)
+        && (!('maps' in data) || data.maps is map)
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.geohash is string && data.geohash.size() >= 3 && data.geohash.size() <= 16
+        && data.geohash.matches('^[0-9b-hjkmnp-z]+$')
+        && data.nearbyVisible == true
+        && (!('isSampleB' in data) || data.isSampleB is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    match /nearbyDirectory/{cardId} {
+      allow get: if isValidId(cardId);
+      allow list: if request.query.limit <= 100;
+      allow create: if isSignedIn()
+        && isValidId(cardId)
+        && isValidNearbyDirectoryCard(incoming(), cardId)
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(cardId)
+        && existing().ownerId == request.auth.uid
+        && isValidNearbyDirectoryCard(incoming(), cardId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time;
+      allow delete: if isSignedIn()
+        && isValidId(cardId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 7. Nearby Card Reports (authenticated reporter can create & undo delete)
+    function isValidNearbyReport(data, reportId) {
+      return data.keys().hasAll(['id', 'cardId', 'reporterId', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['id', 'cardId', 'reporterId', 'reason', 'createdAt'])
+        && data.id is string && data.id == reportId && isValidId(data.id)
+        && data.cardId is string && isValidId(data.cardId)
+        && data.reporterId is string && data.reporterId == request.auth.uid
+        && data.reason in ['wrong_location', 'closed_business', 'wrong_contact', 'spam']
+        && data.createdAt is timestamp;
+    }
+
+    match /nearbyReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (resource == null || existing().reporterId == request.auth.uid);
+      allow list: if isSignedIn() && existing().reporterId == request.auth.uid && request.query.limit <= 50;
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidNearbyReport(incoming(), reportId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidId(reportId)
+        && existing().reporterId == request.auth.uid;
+    }
+  }
+}
