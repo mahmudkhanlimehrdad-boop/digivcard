@@ -184,8 +184,8 @@
       var(--glass-caustic-b) 100%
     ),
     var(--glass-surface-bg);
-  backdrop-filter: blur(20px) saturate(175%);
   -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
   border: 1px solid var(--glass-border);
   box-shadow:
     var(--glass-shadow),
@@ -247,8 +247,8 @@
       var(--glass-caustic-b) 100%
     ),
     var(--glass-card-bg);
-  backdrop-filter: blur(16px) saturate(170%);
   -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
   border: 1px solid var(--glass-border);
   box-shadow:
     var(--glass-card-shadow),
@@ -309,8 +309,8 @@
     radial-gradient(circle at 20% 18%, rgba(43, 240, 255, 0.11), transparent 52%),
     radial-gradient(circle at 82% 86%, rgba(122, 60, 255, 0.12), transparent 54%),
     var(--glass-well-bg);
-  backdrop-filter: blur(10px) saturate(160%);
   -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
   border: 1px solid var(--glass-border);
   box-shadow:
     var(--glass-inset-shadow),
@@ -319,8 +319,8 @@
 
 .glass-well-sm {
   background: var(--glass-well-bg);
-  backdrop-filter: blur(8px) saturate(150%);
   -webkit-backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(8px) saturate(150%);
   border: 1px solid var(--glass-border);
   box-shadow:
     var(--glass-inset-shadow),
@@ -353,8 +353,8 @@
   background:
     linear-gradient(135deg, var(--glass-caustic-a) 0%, transparent 55%),
     var(--glass-btn-bg);
-  backdrop-filter: blur(10px) saturate(165%);
   -webkit-backdrop-filter: blur(10px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(165%);
   border: 1px solid var(--glass-border);
   box-shadow:
     var(--glass-btn-shadow),
@@ -442,8 +442,8 @@
 /* Smoked Glass Input / Textarea / Select */
 .glass-input {
   background: var(--glass-well-bg);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-inset-shadow);
   transition: box-shadow 160ms ease, border-color 160ms ease, background 160ms ease;
@@ -473,8 +473,8 @@ select.glass-input option {
   background:
     linear-gradient(90deg, rgba(43, 240, 255, 0.08), transparent 35%, rgba(122, 60, 255, 0.08)),
     var(--glass-header-bg);
-  backdrop-filter: blur(16px) saturate(185%);
   -webkit-backdrop-filter: blur(16px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(185%);
   border-bottom: 1px solid var(--glass-border);
   box-shadow:
     0 12px 34px -10px rgba(4, 3, 20, 0.42),
@@ -593,8 +593,8 @@ select.glass-input option {
       rgba(18, 12, 54, 0.64) 54%,
       rgba(6, 34, 52, 0.72) 100%
     );
-  backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgba(143, 230, 255, 0.34);
   box-shadow:
     0 24px 58px -12px rgba(4, 2, 22, 0.80),
@@ -636,8 +636,8 @@ select.glass-input option {
   background:
     radial-gradient(circle at 20% 15%, rgba(43, 240, 255, 0.10), transparent 58%),
     rgba(6, 11, 34, 0.60);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(143, 230, 255, 0.22);
   box-shadow:
     inset 0 2px 12px rgba(2, 3, 16, 0.62),
@@ -650,8 +650,8 @@ select.glass-input option {
     rgba(24, 58, 88, 0.62),
     rgba(12, 24, 52, 0.70)
   );
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(143, 230, 255, 0.28);
   box-shadow:
     0 8px 22px -6px rgba(2, 3, 16, 0.56),
