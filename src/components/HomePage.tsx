@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   Compass,
   Contact,
   Layers,
@@ -11,6 +12,7 @@ import {
   Share2,
   Sliders,
   Smartphone,
+  Store,
 } from 'lucide-react';
 import type {
   BusinessCard,
@@ -22,6 +24,7 @@ import type {
 import { GUILD_PRESETS, resolveTemplateConfig, TEMPLATE_LIST } from '../templates/registry';
 import { SAMPLE_B_NEARBY_CARDS } from '../lib/nearbySampleB';
 import { formatRadiusLabelFa } from '../lib/geohash';
+import { toPersianDigits } from '../lib/slug';
 import { GuildIcon } from './SocialIcon';
 import { TemplateGallery } from './TemplateGallery';
 import { MyCardsSection } from './MyCardsSection';
@@ -92,6 +95,19 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenNearby,
 }) => {
   const [spotlightRadiusKm, setSpotlightRadiusKm] = useState<number>(0.5);
+  const [guildsDrawerOpen, setGuildsDrawerOpen] = useState<boolean>(false);
+  const [templatesOpenSignal, setTemplatesOpenSignal] = useState<number>(0);
+
+  useEffect(() => {
+    const syncGuildsHash = () => {
+      if (window.location.hash === '#guilds') {
+        setGuildsDrawerOpen(true);
+      }
+    };
+    syncGuildsHash();
+    window.addEventListener('hashchange', syncGuildsHash);
+    return () => window.removeEventListener('hashchange', syncGuildsHash);
+  }, []);
 
   return (
     <main>
@@ -136,6 +152,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   href="#templates"
                   onClick={(e) => {
                     e.preventDefault();
+                    setTemplatesOpenSignal((c) => c + 1);
                     document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' });
                   }}
                   className="px-4 sm:px-5 py-3.5 min-h-[48px] rounded-2xl glass-btn text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0"
@@ -372,52 +389,104 @@ export const HomePage: React.FC<HomePageProps> = ({
       <TemplateGallery
         onSelectTemplate={(templateId) => onStartCreate({ templateId })}
         onPreviewSlug={onOpenCard}
+        openSignal={templatesOpenSignal}
       />
 
-      {/* Guilds Quick-Start Strip */}
+      {/* Guilds Quick-Start Collapsible Glass Drawer (Mobile, Tablet & Desktop) */}
       <section id="guilds" className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
-        <div className="p-6 sm:p-8 lg:p-10 rounded-3xl glass-surface">
-          <div className="max-w-2xl mb-8">
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white text-balance">
-              طراحی‌شده برای تمام اصناف و مشاغل ایران
-            </h2>
-            <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 mt-2">
-              از میان اصناف متنوع کشور، حوزه کسب‌وکار خود را انتخاب کنید تا با قالب پیشنهادی و فیلدهای آماده وارد ویزارد ساخت کارت شوید.
-            </p>
-          </div>
+        <div className="p-5 sm:p-7 lg:p-9 rounded-3xl glass-surface">
+          <button
+            type="button"
+            onClick={() => setGuildsDrawerOpen((prev) => !prev)}
+            aria-expanded={guildsDrawerOpen}
+            aria-controls="guilds-drawer-panel"
+            className="w-full text-right flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 group cursor-pointer rounded-2xl focus-visible:outline-none"
+          >
+            <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+              <div className="w-12 h-12 rounded-2xl glass-socket-inset flex items-center justify-center shrink-0 text-teal-700 dark:text-cyan-300 transition-transform duration-300 group-hover:scale-105">
+                <Store className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-950 dark:text-white text-balance leading-snug">
+                  طراحی‌شده برای تمام اصناف و مشاغل ایران
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 mt-1.5 leading-relaxed">
+                  انتخاب سریع صنف و ورود مستقیم به ویزارد با قالب پیشنهادی و فیلدهای آماده
+                  <span className="mx-1.5" aria-hidden="true">·</span>
+                  <span className="font-bold text-teal-800 dark:text-cyan-300 tabular-nums-fa">
+                    {toPersianDigits(GUILD_PRESETS.length)} صنف تخصصی
+                  </span>
+                </p>
+              </div>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {GUILD_PRESETS.map((guild) => (
-              <button
-                key={guild.id}
-                type="button"
-                onClick={() =>
-                  onStartCreate({
-                    guild: guild.id,
-                    templateId: guild.recommendedTemplate,
-                  })
-                }
-                className="group text-right p-4 sm:p-5 rounded-2xl glass-card glass-card-interactive flex items-start gap-3.5 sm:gap-4 min-h-[44px]"
-              >
-                <div className="w-11 h-11 rounded-xl glass-socket-inset text-teal-800 dark:text-cyan-300 flex items-center justify-center shrink-0">
-                  <GuildIcon guild={guild.id} className="w-5 h-5" />
+            <span
+              className={`self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-2xl text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 transition-all ${
+                guildsDrawerOpen
+                  ? 'glass-tab-active'
+                  : 'glass-btn text-slate-900 dark:text-cyan-200 group-hover:border-cyan-400/60'
+              }`}
+            >
+              <span>
+                {guildsDrawerOpen ? 'بستن کشوی اصناف' : 'مشاهده اصناف و مشاغل'}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-300 ${
+                  guildsDrawerOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </span>
+          </button>
+
+          <div
+            id="guilds-drawer-panel"
+            aria-hidden={!guildsDrawerOpen}
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              guildsDrawerOpen
+                ? 'grid-rows-[1fr] opacity-100'
+                : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="pt-6">
+                <hr className="glass-divider mb-6" />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                  {GUILD_PRESETS.map((guild) => (
+                    <button
+                      key={guild.id}
+                      type="button"
+                      tabIndex={guildsDrawerOpen ? 0 : -1}
+                      onClick={() =>
+                        onStartCreate({
+                          guild: guild.id,
+                          templateId: guild.recommendedTemplate,
+                        })
+                      }
+                      className="group text-right p-4 sm:p-5 rounded-2xl glass-card glass-card-interactive flex items-start gap-3.5 sm:gap-4 min-h-[44px]"
+                    >
+                      <div className="w-11 h-11 rounded-xl glass-socket-inset text-teal-800 dark:text-cyan-300 flex items-center justify-center shrink-0">
+                        <GuildIcon guild={guild.id} className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-bold text-sm sm:text-base text-slate-950 dark:text-white group-hover:text-teal-800 dark:group-hover:text-cyan-300 transition-colors truncate">
+                            {guild.nameFa}
+                          </h3>
+                          <CheckCircle2 className="w-4 h-4 text-teal-800 dark:text-cyan-300 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                        </div>
+                        <p className="text-xs text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
+                          {guild.shortDescFa}
+                        </p>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-2">
+                          قالب پیشنهادی: {resolveTemplateConfig(guild.recommendedTemplate).nameFa}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-bold text-sm sm:text-base text-slate-950 dark:text-white group-hover:text-teal-800 dark:group-hover:text-cyan-300 transition-colors truncate">
-                      {guild.nameFa}
-                    </h3>
-                    <CheckCircle2 className="w-4 h-4 text-teal-800 dark:text-cyan-300 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                  </div>
-                  <p className="text-xs text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
-                    {guild.shortDescFa}
-                  </p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-2">
-                    قالب پیشنهادی: {resolveTemplateConfig(guild.recommendedTemplate).nameFa}
-                  </p>
-                </div>
-              </button>
-            ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
