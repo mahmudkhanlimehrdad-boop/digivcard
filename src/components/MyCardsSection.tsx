@@ -193,64 +193,49 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
           </div>
         )
       ) : cards.length === 1 ? (
-        <div className="p-4 sm:p-5 rounded-2xl glass-well glass-stage-3d">
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label={`مشاهده کارت ${cards[0].fullName}`}
-            onClick={() => onOpenCard(cards[0].slug)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onOpenCard(cards[0].slug);
-              }
-            }}
-            className="max-w-[420px] mx-auto cursor-pointer transition-transform duration-200 hover:scale-[1.01] rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-          >
-            <CardRenderer
-              card={cards[0]}
-              compact={isHero}
-              interactiveLinks={false}
-              staticPreview={Boolean(resolveTemplateConfig(cards[0].templateId).isFlip)}
-            />
+        <div className="p-4 sm:p-5 rounded-2xl glass-well glass-stage-3d space-y-3.5">
+          <div className="max-w-[420px] mx-auto">
+            <CardRenderer card={cards[0]} compact={isHero} />
+          </div>
+          <div className="max-w-[420px] mx-auto">
+            <button
+              type="button"
+              onClick={() => onOpenCard(cards[0].slug)}
+              className="w-full px-4 py-2.5 min-h-[42px] rounded-xl glass-btn-primary text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2"
+            >
+              <ExternalLink className="w-4 h-4 shrink-0" />
+              <span>مشاهده کارت ویزیت</span>
+            </button>
           </div>
         </div>
       ) : (
         <div
           className={
             isHero
-              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:max-h-[470px] lg:overflow-y-auto p-1'
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:max-h-[490px] lg:overflow-y-auto p-1'
               : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
           }
         >
-          {cards.map((card) => {
-            const tpl = resolveTemplateConfig(card.templateId);
-            return (
-              <div
-                key={card.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`مشاهده کارت ${card.fullName}`}
-                onClick={() => onOpenCard(card.slug)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenCard(card.slug);
-                  }
-                }}
-                className="p-3.5 sm:p-4 rounded-2xl glass-well cursor-pointer transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-              >
-                <div className="max-w-[420px] mx-auto">
-                  <CardRenderer
-                    card={card}
-                    compact={isHero}
-                    interactiveLinks={false}
-                    staticPreview={Boolean(tpl.isFlip)}
-                  />
-                </div>
+          {cards.map((card) => (
+            <div
+              key={card.id}
+              className="p-3.5 sm:p-4 rounded-2xl glass-well space-y-3"
+            >
+              <div className="max-w-[420px] mx-auto">
+                <CardRenderer card={card} compact={isHero} />
               </div>
-            );
-          })}
+              <div className="max-w-[420px] mx-auto">
+                <button
+                  type="button"
+                  onClick={() => onOpenCard(card.slug)}
+                  className="w-full px-4 py-2.5 min-h-[42px] rounded-xl glass-btn-primary text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2"
+                >
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  <span>مشاهده کارت ویزیت</span>
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </section>
