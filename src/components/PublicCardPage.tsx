@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,15 +15,19 @@ import {
   Phone,
   Printer,
   QrCode,
+  Radio,
+  RefreshCw,
   Share2,
   ShieldAlert,
   Sun,
   UserPlus,
 } from 'lucide-react';
 import type { BusinessCard, SocialLinks } from '../types';
+import { auth, db } from '../lib/firebase';
+import { haversineDistanceKm } from '../lib/geohash';
 import type { AppTheme } from '../lib/storage';
-import { cardRepository } from '../lib/repository';
-import { toEnglishDigits } from '../lib/slug';
+import { cardRepository, syncCardFloatingLocation } from '../lib/repository';
+import { toEnglishDigits, toPersianDigits } from '../lib/slug';
 import { downloadVCard } from '../lib/vcard';
 import {
   downloadStyledQr,
@@ -66,6 +72,20 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [currentUid, setCurrentUid] = useState<string | null>(
+    () => auth.currentUser?.uid ?? null
+  );
+  const [syncingLiveLoc, setSyncingLiveLoc] = useState(false);
+
+  const lastOwnerSyncRef = useRef<{ lat: number; lng: number; time: number } | null>(
+    null
+  );
+
+  useEffect(() => {
+    return onAuthStateChanged(auth, (user) => {
+      setCurrentUid(user?.uid ?? null);
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -99,9 +119,137 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
     };
   }, [slug]);
 
-  const showToast = (msg: string) => {
+  const cardId = card?.id;
+  const isFloatingCard = Boolean(
+    card && (card.floatingLocation || card.guild === 'personal')
+  );
+  const hasCloudOwner = Boolean(card?.ownerId && !card.isDemo);
+  const isOwnerViewing = Boolean(
+    card &&
+      !card.isDemo &&
+      ((currentUid && card.ownerId === currentUid) || !card.ownerId)
+  );
+
+  // Real-time Firestore listener so visitors see live floating location updates automatically
+  useEffect(() => {
+    if (!cardId || !isFloatingCard || !hasCloudOwner) return;
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'cards', cardId),
+      (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        setCard((prev) => {
+          if (!prev || prev.id !== cardId) return prev;
+          const nextLoc =
+            data.location &&
+            typeof data.location.lat === 'number' &&
+            typeof data.location.lng === 'number'
+              ? { lat: data.location.lat, lng: data.location.lng }
+              : prev.location;
+          return {
+            ...prev,
+            location: nextLoc,
+            floatingLocation:
+              typeof data.floatingLocation === 'boolean'
+                ? data.floatingLocation
+                : prev.floatingLocation,
+            locationUpdatedAt:
+              typeof data.locationUpdatedAt === 'string'
+                ? data.locationUpdatedAt
+                : prev.locationUpdatedAt,
+            geohash:
+              typeof data.geohash === 'string' ? data.geohash : prev.geohash,
+          };
+        });
+      },
+      (err) => {
+        console.warn('Floating location live listener paused:', err);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [cardId, isFloatingCard, hasCloudOwner]);
+
+  const showToast = useCallback((msg: string) => {
     setFeedback(msg);
     setTimeout(() => setFeedback(null), 2400);
+  }, []);
+
+  const cardRef = useRef(card);
+  cardRef.current = card;
+
+  const pushOwnerFloatingLocation = useCallback(
+    async (coords: GeolocationCoordinates, manual: boolean) => {
+      const targetCard = cardRef.current;
+      if (!targetCard) return;
+
+      const lat = Number(coords.latitude.toFixed(6));
+      const lng = Number(coords.longitude.toFixed(6));
+      const now = Date.now();
+      const prevSync = lastOwnerSyncRef.current;
+
+      if (!manual && prevSync) {
+        const movedKm = haversineDistanceKm(prevSync.lat, prevSync.lng, lat, lng);
+        if (movedKm < 0.08 && now - prevSync.time < 45000) {
+          return;
+        }
+      }
+
+      lastOwnerSyncRef.current = { lat, lng, time: now };
+      if (manual) setSyncingLiveLoc(true);
+      try {
+        const updated = await syncCardFloatingLocation(targetCard, { lat, lng });
+        setCard(updated);
+        if (manual) {
+          showToast('موقعیت مکانی لحظه‌ای شما با موفقیت به‌روزرسانی شد');
+        }
+      } catch (err) {
+        console.warn('Owner floating location sync error:', err);
+        if (manual) {
+          showToast('خطا در همگام‌سازی موقعیت لحظه‌ای');
+        }
+      } finally {
+        if (manual) setSyncingLiveLoc(false);
+      }
+    },
+    [showToast]
+  );
+
+  // If the card owner opens their floating card, watch GPS and keep it synced
+  useEffect(() => {
+    if (!isFloatingCard || !isOwnerViewing) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        void pushOwnerFloatingLocation(pos.coords, false);
+      },
+      () => {
+        // Silent watch fallback
+      },
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [isFloatingCard, isOwnerViewing, pushOwnerFloatingLocation]);
+
+  const handleManualSyncOwnerLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      showToast('مرورگر شما از موقعیت‌یابی پشتیبانی نمی‌کند');
+      return;
+    }
+    setSyncingLiveLoc(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        void pushOwnerFloatingLocation(pos.coords, true);
+      },
+      () => {
+        setSyncingLiveLoc(false);
+        showToast('دسترسی به موقعیت مکانی مرورگر مجاز نیست');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   };
 
   if (loading) {
@@ -452,36 +600,92 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
           </section>
         )}
 
-        {/* Embedded Interactive Location Map */}
-        {card.location && (
+        {/* Embedded Interactive Location Map (Fixed or Live Floating) */}
+        {(card.location || isFloatingCard) && (
           <section
             id="public-card-map"
             aria-label="موقعیت مکانی روی نقشه"
             className="glass-surface p-4 sm:p-5 rounded-3xl space-y-3"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-teal-700 dark:text-cyan-300" />
-                موقعیت مکانی روی نقشه
-              </h2>
-              {mapProviders.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleNavigation}
-                  className="text-xs font-semibold text-teal-700 dark:text-cyan-300 hover:underline"
-                >
-                  باز کردن در مسیریاب
-                </button>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
+                  {isFloatingCard ? (
+                    <Radio className="w-4 h-4 text-cyan-600 dark:text-cyan-300 animate-pulse" />
+                  ) : (
+                    <MapPin className="w-4 h-4 text-teal-700 dark:text-cyan-300" />
+                  )}
+                  {isFloatingCard
+                    ? 'موقعیت مکانی شناور (لحظه‌ای)'
+                    : 'موقعیت مکانی روی نقشه'}
+                </h2>
+                {isFloatingCard && card.locationUpdatedAt && (
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums-fa">
+                    آخرین همگام‌سازی:{' '}
+                    {toPersianDigits(
+                      new Date(card.locationUpdatedAt).toLocaleTimeString('fa-IR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    )}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {isFloatingCard && isOwnerViewing && (
+                  <button
+                    type="button"
+                    disabled={syncingLiveLoc}
+                    onClick={handleManualSyncOwnerLocation}
+                    className="px-3 py-1.5 rounded-xl glass-btn-primary text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`w-3 h-3 ${syncingLiveLoc ? 'animate-spin' : ''}`}
+                    />
+                    {syncingLiveLoc ? 'در حال ثبت...' : 'به‌روزرسانی موقعیت من'}
+                  </button>
+                )}
+                {mapProviders.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleNavigation}
+                    className="text-xs font-semibold text-teal-700 dark:text-cyan-300 hover:underline whitespace-nowrap"
+                  >
+                    باز کردن در مسیریاب
+                  </button>
+                )}
+              </div>
             </div>
 
-            <LeafletMap
-              location={card.location}
-              editable={false}
-              title={card.fullName}
-              address={card.address}
-              heightClass="h-52"
-            />
+            {card.location ? (
+              <LeafletMap
+                location={card.location}
+                editable={false}
+                floating={isFloatingCard}
+                title={card.fullName}
+                address={
+                  card.address ||
+                  (isFloatingCard ? 'موقعیت مکانی لحظه‌ای' : undefined)
+                }
+                heightClass="h-52"
+              />
+            ) : (
+              <div className="p-4 rounded-2xl glass-well text-xs text-slate-600 dark:text-zinc-300 text-center space-y-2">
+                <p>موقعیت لحظه‌ای این کارت هنوز ثبت نشده است.</p>
+                {isOwnerViewing && (
+                  <button
+                    type="button"
+                    disabled={syncingLiveLoc}
+                    onClick={handleManualSyncOwnerLocation}
+                    className="px-4 py-2 rounded-xl glass-btn-primary text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    ثبت موقعیت فعلی من
+                  </button>
+                )}
+              </div>
+            )}
 
             {mapProviders.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">

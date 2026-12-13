@@ -6,6 +6,8 @@ import {
   ExternalLink,
   Pencil,
   Printer,
+  Radio,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import type { BusinessCard, CardStats, UserProfile } from '../types';
@@ -25,6 +27,7 @@ interface MyCardsSectionProps {
   onOpenPrint: (card: BusinessCard) => void;
   onEditCard: (cardId: string) => void;
   onDeleteCard: (cardId: string) => void;
+  onSyncFloatingLocation?: (card: BusinessCard) => Promise<boolean>;
   onCreateNew: () => void;
   onOpenAuth: () => void;
   onOpenPricing: () => void;
@@ -41,11 +44,14 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
   onOpenPrint,
   onEditCard,
   onDeleteCard,
+  onSyncFloatingLocation,
   onCreateNew,
   onOpenAuth,
   onOpenPricing,
 }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [syncingLocId, setSyncingLocId] = useState<string | null>(null);
+  const [syncedLocId, setSyncedLocId] = useState<string | null>(null);
   const [heroDemoIdx, setHeroDemoIdx] = useState<number>(0);
   const plan = getPlanConfig(userProfile?.plan);
   const canAddMore = canCreateAnotherCard(userProfile?.plan, cards.length);
@@ -56,6 +62,17 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
     if (ok) {
       setCopiedId(card.id);
       setTimeout(() => setCopiedId(null), 1800);
+    }
+  };
+
+  const handleSyncFloating = async (card: BusinessCard) => {
+    if (!onSyncFloatingLocation) return;
+    setSyncingLocId(card.id);
+    const ok = await onSyncFloatingLocation(card);
+    setSyncingLocId(null);
+    if (ok) {
+      setSyncedLocId(card.id);
+      setTimeout(() => setSyncedLocId(null), 2000);
     }
   };
 
@@ -252,6 +269,39 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
                       /c/{card.slug}
                     </span>
                   </div>
+
+                  {(card.floatingLocation || card.guild === 'personal') && (
+                    <div className="p-2.5 rounded-xl glass-well-sm flex items-center justify-between gap-2 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-teal-800 dark:text-cyan-300 min-w-0 truncate">
+                        <Radio className="w-3.5 h-3.5 shrink-0 animate-pulse" />
+                        <span className="truncate">موقعیت شناور فعال</span>
+                      </span>
+                      {onSyncFloatingLocation && (
+                        <button
+                          type="button"
+                          disabled={syncingLocId === card.id}
+                          onClick={() => handleSyncFloating(card)}
+                          className="px-2.5 py-1 rounded-lg glass-btn text-[10px] font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-60"
+                        >
+                          {syncedLocId === card.id ? (
+                            <>
+                              <Check className="w-3 h-3 text-teal-600 dark:text-cyan-300" />
+                              ثبت شد
+                            </>
+                          ) : (
+                            <>
+                              <RefreshCw
+                                className={`w-3 h-3 ${
+                                  syncingLocId === card.id ? 'animate-spin' : ''
+                                }`}
+                              />
+                              همگام‌سازی مکان
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {userProfile && stats && (
                     <div className="pt-2.5 border-t border-slate-300/40 dark:border-cyan-200/15 space-y-2">

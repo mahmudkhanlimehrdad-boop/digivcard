@@ -83,6 +83,7 @@ function createEmptyDraft(
     workingHours: '',
     socials: {},
     maps: {},
+    floatingLocation: guild === 'personal',
     appearance: { ...tpl.defaultAppearance },
     qr: resolveQrConfig(),
     createdAt: now,
@@ -139,7 +140,10 @@ export const WizardPage: React.FC<WizardPageProps> = ({
   };
 
   const handleSelectGuild = (guild: GuildType) => {
-    updateDraft({ guild });
+    updateDraft({
+      guild,
+      floatingLocation: guild === 'personal',
+    });
   };
 
   const handleSelectTemplate = (templateId: TemplateId) => {

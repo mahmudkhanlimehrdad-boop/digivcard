@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Smartphone,
   Stethoscope,
+  User,
 } from 'lucide-react';
 import type { GuildType, SocialLinks } from '../types';
 
@@ -31,6 +32,8 @@ export function GuildIcon({
   className?: string;
 }) {
   switch (guild) {
+    case 'personal':
+      return <User className={className} />;
     case 'restaurant':
       return <Coffee className={className} />;
     case 'clinic':

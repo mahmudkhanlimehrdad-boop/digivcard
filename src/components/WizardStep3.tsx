@@ -1,10 +1,20 @@
-import React, { useState } from 'react';
-import { Eye, EyeOff, ImagePlus, MapPin, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Crosshair,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  MapPin,
+  Radio,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react';
 import type { BusinessCard, CardLocation, MapLinks, SocialLinks } from '../types';
 import { auth } from '../lib/firebase';
 import { uploadCardAssetDataUrl } from '../lib/firebaseStorage';
 import { compressImageToDataUrl } from '../lib/image';
 import { extractCoordsFromMapUrl, SOCIAL_PLATFORMS } from '../lib/share';
+import { toPersianDigits } from '../lib/slug';
 import { SocialGlyph } from './SocialIcon';
 import { LeafletMap } from './LeafletMap';
 
@@ -19,6 +29,93 @@ const inputBase =
 export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<'avatarDataUrl' | 'logoDataUrl' | null>(null);
+  const [floatingGeoStatus, setFloatingGeoStatus] = useState<string | null>(null);
+  const [floatingGeoActive, setFloatingGeoActive] = useState(false);
+
+  const isPersonalGuild = draft.guild === 'personal';
+  const isFloatingLocation = Boolean(draft.floatingLocation || isPersonalGuild);
+
+  const latestDraftRef = useRef(draft);
+  latestDraftRef.current = draft;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const syncLiveCoords = useCallback((coords: GeolocationCoordinates) => {
+    const nextLoc: CardLocation = {
+      lat: Number(coords.latitude.toFixed(6)),
+      lng: Number(coords.longitude.toFixed(6)),
+    };
+    const prev = latestDraftRef.current.location;
+    const movedEnough =
+      !prev ||
+      Math.abs(prev.lat - nextLoc.lat) >= 0.00015 ||
+      Math.abs(prev.lng - nextLoc.lng) >= 0.00015;
+
+    setFloatingGeoActive(true);
+    setFloatingGeoStatus('موقعیت مکانی شناور شما به‌صورت زنده همگام‌سازی شد.');
+
+    if (movedEnough || !latestDraftRef.current.locationUpdatedAt) {
+      onChangeRef.current({
+        location: nextLoc,
+        floatingLocation: true,
+        locationUpdatedAt: new Date().toISOString(),
+      });
+    }
+  }, []);
+
+  const requestFloatingPosition = useCallback(
+    (manual = false) => {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        setFloatingGeoActive(false);
+        setFloatingGeoStatus(
+          'مرورگر شما از GPS پشتیبانی نمی‌کند؛ می‌توانید نقطه فعلی را موقتاً روی نقشه مشخص کنید.'
+        );
+        return;
+      }
+
+      if (manual) {
+        setFloatingGeoStatus('در حال دریافت موقعیت مکانی لحظه‌ای...');
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => syncLiveCoords(pos.coords),
+        () => {
+          navigator.geolocation.getCurrentPosition(
+            (fallbackPos) => syncLiveCoords(fallbackPos.coords),
+            () => {
+              setFloatingGeoActive(false);
+              setFloatingGeoStatus(
+                'برای نمایش موقعیت شناور لحظه‌ای، دسترسی موقعیت مکانی مرورگر را مجاز کنید یا موقعیت اولیه را از روی نقشه بزنید.'
+              );
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 180000 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+      );
+    },
+    [syncLiveCoords]
+  );
+
+  // Automatically track live position whenever floating location mode is active in Step 3
+  useEffect(() => {
+    if (!isFloatingLocation) return;
+
+    requestFloatingPosition(false);
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => syncLiveCoords(pos.coords),
+      () => {
+        // Silent watch fallback; user can still refresh manually or pick initial point
+      },
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [isFloatingLocation, requestFloatingPosition, syncLiveCoords]);
 
   const handleImageUpload = async (
     file: File | undefined,
@@ -68,12 +165,20 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
         ...draft.maps,
         [key]: value,
       },
-      ...(extracted ? { location: extracted } : {}),
+      ...(extracted
+        ? {
+            location: extracted,
+            locationUpdatedAt: new Date().toISOString(),
+          }
+        : {}),
     });
   };
 
   const updateLocation = (location: CardLocation | undefined) => {
-    onChange({ location });
+    onChange({
+      location,
+      ...(location ? { locationUpdatedAt: new Date().toISOString() } : {}),
+    });
   };
 
   return (
@@ -225,21 +330,93 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
         </div>
       </div>
 
-      {/* Interactive Map Picker + Map Links */}
+      {/* Interactive Map Picker + Floating Location + Map Links */}
       <div className="space-y-4">
-        <div>
-          <h3 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900 dark:text-white mb-1">
-            <MapPin className="w-4 h-4 text-teal-700 dark:text-cyan-300" />
-            انتخاب موقعیت مکانی روی نقشه و لینک مسیریابی
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
-            موقعیت کسب‌وکار را روی نقشه مشخص کنید تا در صفحه عمومی نمایش داده شود و مسیریابی خودکار به نشان، بلد و گوگل‌مپ فعال گردد.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900 dark:text-white mb-1">
+              {isFloatingLocation ? (
+                <Radio className="w-4 h-4 text-cyan-600 dark:text-cyan-300 animate-pulse" />
+              ) : (
+                <MapPin className="w-4 h-4 text-teal-700 dark:text-cyan-300" />
+              )}
+              {isFloatingLocation
+                ? 'موقعیت مکانی شناور (لحظه‌ای) و لینک مسیریابی خودکار'
+                : 'انتخاب موقعیت مکانی روی نقشه و لینک مسیریابی'}
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              {isFloatingLocation
+                ? 'به دلیل انتخاب «شخصی و عمومی» (نداشتن مغازه یا دفتر ثابت)، موقعیت شما به‌صورت شناور دریافت می‌شود و با هر جابجایی، پین نقشه و لینک‌های مسیریابی نشان، بلد و گوگل‌مپ به موقعیت فعلی شما تغییر می‌کنند.'
+                : 'موقعیت کسب‌وکار را روی نقشه مشخص کنید تا در صفحه عمومی نمایش داده شود و مسیریابی خودکار به نشان، بلد و گوگل‌مپ فعال گردد.'}
+            </p>
+          </div>
+
+          {!isPersonalGuild && (
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  floatingLocation: !isFloatingLocation,
+                })
+              }
+              className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                isFloatingLocation
+                  ? 'glass-tab-active'
+                  : 'glass-btn text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              <Radio className="w-3.5 h-3.5" />
+              {isFloatingLocation ? 'موقعیت شناور فعال' : 'تغییر به موقعیت شناور'}
+            </button>
+          )}
         </div>
+
+        {/* Floating Live Location Panel */}
+        {isFloatingLocation && (
+          <div className="p-4 rounded-2xl glass-well border border-cyan-400/45 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <span className="w-9 h-9 rounded-xl glass-btn-primary flex items-center justify-center shrink-0">
+                  <Crosshair className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                    {floatingGeoActive
+                      ? 'ردیابی زنده موقعیت مکانی شناور فعال است'
+                      : 'موقعیت مکانی شناور (شخصی و عمومی)'}
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                    {floatingGeoStatus ||
+                      'در حال همگام‌سازی موقعیت فعلی شما با نقشه و لینک‌های مسیریابی...'}
+                  </p>
+                  {draft.location && (
+                    <p
+                      className="text-[11px] font-semibold text-teal-700 dark:text-cyan-300 mt-1 tabular-nums-fa"
+                      dir="ltr"
+                    >
+                      {toPersianDigits(draft.location.lat.toFixed(5))},{' '}
+                      {toPersianDigits(draft.location.lng.toFixed(5))}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => requestFloatingPosition(true)}
+                className="px-3.5 py-2 min-h-[42px] rounded-xl glass-btn-primary text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                به‌روزرسانی موقعیت لحظه‌ای
+              </button>
+            </div>
+          </div>
+        )}
 
         <LeafletMap
           location={draft.location}
           editable={true}
+          floating={isFloatingLocation}
           onChange={updateLocation}
           heightClass="h-64"
         />
@@ -280,49 +457,60 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 pt-2">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-              لینک اختصاصی نشان (اختیاری)
-            </label>
-            <input
-              type="url"
-              dir="ltr"
-              value={draft.maps.neshan || ''}
-              onChange={(e) => updateMap('neshan', e.target.value)}
-              placeholder="https://nshn.ir/..."
-              className={`${inputBase} text-left`}
-            />
+        {isFloatingLocation ? (
+          <div className="p-4 rounded-2xl glass-well-sm text-xs text-slate-700 dark:text-slate-200 leading-relaxed space-y-1">
+            <p className="font-bold text-teal-800 dark:text-cyan-300">
+              لینک‌های مسیریابی هوشمند و شناور فعال هستند
+            </p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+              لینک‌های نشان، بلد و گوگل‌مپ در کارت شما به‌صورت خودکار با آخرین موقعیت مکانی لحظه‌ای شما ساخته می‌شوند و هر بار در جای جدیدی قرار بگیرید، همراه شما به‌روز می‌شوند.
+            </p>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 pt-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                لینک اختصاصی نشان (اختیاری)
+              </label>
+              <input
+                type="url"
+                dir="ltr"
+                value={draft.maps.neshan || ''}
+                onChange={(e) => updateMap('neshan', e.target.value)}
+                placeholder="https://nshn.ir/..."
+                className={`${inputBase} text-left`}
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-              لینک اختصاصی بلد (اختیاری)
-            </label>
-            <input
-              type="url"
-              dir="ltr"
-              value={draft.maps.balad || ''}
-              onChange={(e) => updateMap('balad', e.target.value)}
-              placeholder="https://balad.ir/p/..."
-              className={`${inputBase} text-left`}
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                لینک اختصاصی بلد (اختیاری)
+              </label>
+              <input
+                type="url"
+                dir="ltr"
+                value={draft.maps.balad || ''}
+                onChange={(e) => updateMap('balad', e.target.value)}
+                placeholder="https://balad.ir/p/..."
+                className={`${inputBase} text-left`}
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-              لینک اختصاصی گوگل‌مپ (اختیاری)
-            </label>
-            <input
-              type="url"
-              dir="ltr"
-              value={draft.maps.googleMaps || ''}
-              onChange={(e) => updateMap('googleMaps', e.target.value)}
-              placeholder="https://maps.app.goo.gl/..."
-              className={`${inputBase} text-left`}
-            />
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                لینک اختصاصی گوگل‌مپ (اختیاری)
+              </label>
+              <input
+                type="url"
+                dir="ltr"
+                value={draft.maps.googleMaps || ''}
+                onChange={(e) => updateMap('googleMaps', e.target.value)}
+                placeholder="https://maps.app.goo.gl/..."
+                className={`${inputBase} text-left`}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

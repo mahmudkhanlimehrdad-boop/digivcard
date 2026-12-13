@@ -12,7 +12,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import type { BusinessCard, CardRepository } from '../types';
+import type { BusinessCard, CardLocation, CardRepository } from '../types';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { syncCardImagesToStorage } from './firebaseStorage';
 import { encodeGeohash } from './geohash';
@@ -54,6 +54,14 @@ function docToBusinessCard(id: string, data: Record<string, unknown>): BusinessC
     socials: (data.socials as BusinessCard['socials']) || {},
     maps: (data.maps as BusinessCard['maps']) || {},
     location: data.location as BusinessCard['location'] | undefined,
+    floatingLocation:
+      typeof data.floatingLocation === 'boolean'
+        ? data.floatingLocation
+        : data.guild === 'personal',
+    locationUpdatedAt:
+      typeof data.locationUpdatedAt === 'string'
+        ? data.locationUpdatedAt
+        : undefined,
     geohash: typeof data.geohash === 'string' ? data.geohash : undefined,
     nearbyVisible:
       typeof data.nearbyVisible === 'boolean' ? data.nearbyVisible : true,
@@ -139,6 +147,10 @@ function buildFirestoreCardPayload(
   if (card.socials) payload.socials = stripUndefinedDeep(card.socials);
   if (card.maps) payload.maps = stripUndefinedDeep(card.maps);
   if (card.location) payload.location = stripUndefinedDeep(card.location);
+  payload.floatingLocation = Boolean(
+    card.floatingLocation || card.guild === 'personal'
+  );
+  addOptStr('locationUpdatedAt', card.locationUpdatedAt, 40);
   if (card.qr) payload.qr = stripUndefinedDeep(card.qr);
   payload.isDemo = false;
 
@@ -178,6 +190,9 @@ async function syncNearbyDirectoryEntry(
       phone: (card.phone || '09120000000').trim().slice(0, 32),
       lat: card.location.lat,
       lng: card.location.lng,
+      floatingLocation: Boolean(
+        card.floatingLocation || card.guild === 'personal'
+      ),
       geohash,
       nearbyVisible: true,
       isSampleB: false,
@@ -195,6 +210,7 @@ async function syncNearbyDirectoryEntry(
     addOptStr('website', card.website, 300);
     addOptStr('address', card.address, 350);
     addOptStr('workingHours', card.workingHours, 140);
+    addOptStr('locationUpdatedAt', card.locationUpdatedAt, 40);
 
     if (card.logoDataUrl && card.logoDataUrl.length <= 2000) {
       entry.logoDataUrl = card.logoDataUrl;
@@ -378,6 +394,9 @@ class HybridFirebaseCardRepository implements CardRepository {
       const cards = this.readLocalCards();
       const localCard: BusinessCard = {
         ...card,
+        floatingLocation: Boolean(
+          card.floatingLocation || card.guild === 'personal'
+        ),
         geohash,
         nearbyVisible: card.nearbyVisible !== false,
         isDemo: false,
@@ -470,6 +489,9 @@ class HybridFirebaseCardRepository implements CardRepository {
       ...syncedCard,
       ownerId: uid,
       slug: cleanSlug,
+      floatingLocation: Boolean(
+        syncedCard.floatingLocation || syncedCard.guild === 'personal'
+      ),
       geohash,
       nearbyVisible: syncedCard.nearbyVisible !== false,
       isDemo: false,
@@ -586,3 +608,56 @@ class HybridFirebaseCardRepository implements CardRepository {
 }
 
 export const cardRepository: CardRepository = new HybridFirebaseCardRepository();
+
+export async function syncCardFloatingLocation(
+  card: BusinessCard,
+  location: CardLocation
+): Promise<BusinessCard> {
+  const cleanLoc: CardLocation = {
+    lat: Number(location.lat.toFixed(6)),
+    lng: Number(location.lng.toFixed(6)),
+  };
+  const nowIso = new Date().toISOString();
+  const geohash = encodeGeohash(cleanLoc.lat, cleanLoc.lng, 9);
+  const uid = auth.currentUser?.uid;
+
+  const updatedCard: BusinessCard = {
+    ...card,
+    location: cleanLoc,
+    floatingLocation: true,
+    locationUpdatedAt: nowIso,
+    geohash,
+    updatedAt: nowIso,
+  };
+
+  if (!uid || !card.ownerId) {
+    const cards = readStoredJson<BusinessCard[]>(getCardsStorageKey(), []);
+    const idx = cards.findIndex((c) => c.id === card.id);
+    if (idx >= 0) {
+      cards[idx] = updatedCard;
+      writeStoredJson<BusinessCard[]>(getCardsStorageKey(), cards);
+    }
+    return updatedCard;
+  }
+
+  if (card.ownerId !== uid) {
+    return card;
+  }
+
+  try {
+    await updateDoc(doc(db, 'cards', card.id), {
+      location: cleanLoc,
+      floatingLocation: true,
+      locationUpdatedAt: nowIso,
+      geohash,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `cards/${card.id}`);
+  }
+
+  const cleanSlug = sanitizeSlug(card.slug) || `card-${card.id.slice(-6)}`;
+  await syncNearbyDirectoryEntry(uid, updatedCard, cleanSlug);
+
+  return updatedCard;
+}

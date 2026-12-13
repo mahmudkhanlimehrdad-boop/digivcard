@@ -7,6 +7,7 @@ import { toPersianDigits } from '../lib/slug';
 interface LeafletMapProps {
   location?: CardLocation;
   editable?: boolean;
+  floating?: boolean;
   onChange?: (loc: CardLocation | undefined) => void;
   title?: string;
   address?: string;
@@ -24,7 +25,20 @@ const CITY_PRESETS: { name: string; lat: number; lng: number }[] = [
 
 const DEFAULT_CENTER: CardLocation = { lat: 35.6892, lng: 51.389 };
 
-function createCustomPinIcon(): L.DivIcon {
+function createCustomPinIcon(floating = false): L.DivIcon {
+  if (floating) {
+    return L.divIcon({
+      className: 'kartnegar-floating-pin',
+      html: `<div style="position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:2px;border-radius:9999px;background:rgba(6,182,212,0.28);border:2px solid #06b6d4;"></div>
+        <div style="width:16px;height:16px;border-radius:9999px;background:#0891b2;border:3px solid #ffffff;box-shadow:0 3px 10px rgba(8,145,178,0.55);"></div>
+      </div>`,
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
+      popupAnchor: [0, -18],
+    });
+  }
+
   return L.divIcon({
     className: 'kartnegar-map-pin',
     html: `<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.35));">
@@ -42,6 +56,7 @@ function createCustomPinIcon(): L.DivIcon {
 export const LeafletMap: React.FC<LeafletMapProps> = ({
   location,
   editable = false,
+  floating = false,
   onChange,
   title,
   address,
@@ -68,7 +83,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       maxZoom: 19,
     }).addTo(map);
 
-    const icon = createCustomPinIcon();
+    const icon = createCustomPinIcon(floating);
 
     if (location || editable) {
       const marker = L.marker([activeCenter.lat, activeCenter.lng], {
@@ -107,9 +122,16 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
           markerRef.current.setLatLng([next.lat, next.lng]);
         } else {
           const newMarker = L.marker([next.lat, next.lng], {
-            icon,
+            icon: createCustomPinIcon(floating),
             draggable: true,
           }).addTo(map);
+          newMarker.on('dragend', () => {
+            const pos = newMarker.getLatLng();
+            onChange?.({
+              lat: Number(pos.lat.toFixed(6)),
+              lng: Number(pos.lng.toFixed(6)),
+            });
+          });
           markerRef.current = newMarker;
         }
         onChange?.(next);
@@ -134,15 +156,16 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     const target = location ?? DEFAULT_CENTER;
     if (markerRef.current) {
       markerRef.current.setLatLng([target.lat, target.lng]);
+      markerRef.current.setIcon(createCustomPinIcon(floating));
     } else if (location) {
       markerRef.current = L.marker([target.lat, target.lng], {
-        icon: createCustomPinIcon(),
+        icon: createCustomPinIcon(floating),
         draggable: editable,
       }).addTo(map);
     }
 
     map.setView([target.lat, target.lng], location ? Math.max(map.getZoom(), 14) : 11);
-  }, [location, editable]);
+  }, [location, editable, floating]);
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {

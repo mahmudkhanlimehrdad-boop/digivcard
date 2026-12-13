@@ -38,6 +38,7 @@ service cloud.firestore {
 
     function isValidGuild(guild) {
       return guild in [
+        'personal',
         'restaurant',
         'clinic',
         'shop',
@@ -146,6 +147,8 @@ service cloud.firestore {
           'socials',
           'maps',
           'location',
+          'floatingLocation',
+          'locationUpdatedAt',
           'geohash',
           'nearbyVisible',
           'mapQuery',
@@ -181,12 +184,14 @@ service cloud.firestore {
         && isOptionalString(data, 'workingHours', 140)
         && isOptionalString(data, 'logoDataUrl', 2000)
         && isOptionalString(data, 'avatarDataUrl', 2000)
+        && isOptionalString(data, 'locationUpdatedAt', 40)
         && isOptionalString(data, 'geohash', 16)
         && isOptionalString(data, 'mapQuery', 200)
         && data.appearance is map
         && (!('socials' in data) || data.socials is map)
         && (!('maps' in data) || data.maps is map)
         && (!('location' in data) || data.location is map)
+        && (!('floatingLocation' in data) || data.floatingLocation is bool)
         && (!('nearbyVisible' in data) || data.nearbyVisible is bool)
         && (!('qr' in data) || data.qr is map)
         && (!('isDemo' in data) || data.isDemo is bool)
@@ -231,6 +236,8 @@ service cloud.firestore {
           'socials',
           'maps',
           'location',
+          'floatingLocation',
+          'locationUpdatedAt',
           'geohash',
           'nearbyVisible',
           'mapQuery',
@@ -461,6 +468,8 @@ service cloud.firestore {
           'maps',
           'lat',
           'lng',
+          'floatingLocation',
+          'locationUpdatedAt',
           'geohash',
           'nearbyVisible',
           'isSampleB',
@@ -484,8 +493,10 @@ service cloud.firestore {
         && isOptionalString(data, 'workingHours', 140)
         && isOptionalString(data, 'logoDataUrl', 2000)
         && isOptionalString(data, 'avatarDataUrl', 2000)
+        && isOptionalString(data, 'locationUpdatedAt', 40)
         && (!('socials' in data) || data.socials is map)
         && (!('maps' in data) || data.maps is map)
+        && (!('floatingLocation' in data) || data.floatingLocation is bool)
         && data.lat is number && data.lat >= -90 && data.lat <= 90
         && data.lng is number && data.lng >= -180 && data.lng <= 180
         && data.geohash is string && data.geohash.size() >= 3 && data.geohash.size() <= 16

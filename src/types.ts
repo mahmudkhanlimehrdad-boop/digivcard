@@ -1,4 +1,5 @@
 export type GuildType =
+  | 'personal'
   | 'restaurant'
   | 'clinic'
   | 'shop'
@@ -148,6 +149,8 @@ export interface BusinessCard {
   socials: SocialLinks;
   maps: MapLinks;
   location?: CardLocation;
+  floatingLocation?: boolean;
+  locationUpdatedAt?: string;
   geohash?: string;
   nearbyVisible?: boolean;
   mapQuery?: string;
@@ -232,6 +235,8 @@ export interface NearbyCardItem {
   socials: SocialLinks;
   maps: MapLinks;
   location: CardLocation;
+  floatingLocation?: boolean;
+  locationUpdatedAt?: string;
   geohash: string;
   distanceKm: number;
   distanceLabelFa: string;

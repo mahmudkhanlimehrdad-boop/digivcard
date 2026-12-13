@@ -412,13 +412,19 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
       </div>
 
       {/* Address & Map Block (.map) */}
-      {(normalizedCard.address || googleMapsUrl) && (
+      {(normalizedCard.address ||
+        googleMapsUrl ||
+        normalizedCard.floatingLocation ||
+        normalizedCard.guild === 'personal') && (
         <div className="map">
           {staticPreview ? (
             <div className="flex items-start gap-1.5 text-right min-w-0 flex-1">
               <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ac)' }} />
               <span className={compact ? 'truncate' : 'leading-relaxed'}>
-                {normalizedCard.address || 'مشاهده موقعیت روی نقشه'}
+                {normalizedCard.address ||
+                  (normalizedCard.floatingLocation || normalizedCard.guild === 'personal'
+                    ? 'موقعیت مکانی شناور (لحظه‌ای)'
+                    : 'مشاهده موقعیت روی نقشه')}
               </span>
             </div>
           ) : (
@@ -436,7 +442,10 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
             >
               <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ac)' }} />
               <span className={compact ? 'truncate' : 'leading-relaxed'}>
-                {normalizedCard.address || 'مشاهده موقعیت روی نقشه'}
+                {normalizedCard.address ||
+                  (normalizedCard.floatingLocation || normalizedCard.guild === 'personal'
+                    ? 'موقعیت مکانی شناور (لحظه‌ای)'
+                    : 'مشاهده موقعیت روی نقشه')}
               </span>
             </button>
           )}

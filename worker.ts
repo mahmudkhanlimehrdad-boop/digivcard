@@ -57,18 +57,32 @@ interface RawNearbyRecord {
   maps: NearbyCardItem['maps'];
   lat: number;
   lng: number;
+  floatingLocation?: boolean;
+  locationUpdatedAt?: string;
   geohash: string;
   updatedAt: string;
   source: 'firestore' | 'sample-b';
 }
 
 const ALLOWED_GUILDS = new Set<GuildType>([
+  'personal',
   'restaurant',
   'clinic',
   'shop',
   'salon',
   'lawyer',
   'freelancer',
+  'realestate',
+  'auto',
+  'bakery',
+  'pharmacy',
+  'gold',
+  'construction',
+  'academy',
+  'fitness',
+  'electronics',
+  'photography',
+  'travel',
   'other',
 ]);
 
@@ -216,6 +230,14 @@ async function fetchFirestoreByGeohashPrefixes(
             maps: (d.maps as NearbyCardItem['maps']) || {},
             lat,
             lng,
+            floatingLocation:
+              typeof d.floatingLocation === 'boolean'
+                ? d.floatingLocation
+                : d.guild === 'personal',
+            locationUpdatedAt:
+              typeof d.locationUpdatedAt === 'string'
+                ? d.locationUpdatedAt
+                : undefined,
             geohash,
             updatedAt: toIsoString(d.updatedAt),
             source: d.isSampleB ? 'sample-b' : 'firestore',
@@ -345,6 +367,8 @@ async function handleNearbySearch(request: Request, env: WorkerEnv): Promise<Res
       socials: item.socials,
       maps: item.maps,
       location: { lat: item.lat, lng: item.lng },
+      floatingLocation: item.floatingLocation,
+      locationUpdatedAt: item.locationUpdatedAt,
       geohash: item.geohash,
       distanceKm,
       distanceLabelFa: formatDistanceFa(distanceKm),

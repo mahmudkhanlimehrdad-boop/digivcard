@@ -215,6 +215,8 @@ function nearbyItemToBusinessCard(item: NearbyCardItem): BusinessCard {
     socials: item.socials,
     maps: item.maps,
     location: item.location,
+    floatingLocation: item.floatingLocation || item.guild === 'personal',
+    locationUpdatedAt: item.locationUpdatedAt,
     geohash: item.geohash,
     appearance: { ...TEMPLATES[item.templateId].defaultAppearance },
     createdAt: item.updatedAt,
@@ -1230,6 +1232,11 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
                           <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400">
                             {guildLabel}
                           </span>
+                          {(item.floatingLocation || item.guild === 'personal') && (
+                            <span className="text-[10px] font-bold text-cyan-700 dark:text-cyan-300">
+                              · موقعیت شناور
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-slate-600 dark:text-zinc-400 truncate">
                           {item.jobTitle}

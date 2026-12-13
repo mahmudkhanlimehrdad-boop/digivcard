@@ -113,24 +113,34 @@ export function extractCoordsFromMapUrl(
 export function getAvailableMapLinks(card: BusinessCard): MapProviderLink[] {
   const result: MapProviderLink[] = [];
   const loc = card.location;
+  const isFloating = Boolean(card.floatingLocation || card.guild === 'personal');
 
-  const neshanUrl = card.maps.neshan?.trim()
-    ? ensureHttpUrl(card.maps.neshan)
-    : loc
-    ? `https://neshan.org/maps/@${loc.lat.toFixed(6)},${loc.lng.toFixed(6)},16z`
-    : '';
+  const neshanUrl =
+    !isFloating && card.maps.neshan?.trim()
+      ? ensureHttpUrl(card.maps.neshan)
+      : loc
+      ? `https://neshan.org/maps/@${loc.lat.toFixed(6)},${loc.lng.toFixed(6)},16z`
+      : card.maps.neshan?.trim()
+      ? ensureHttpUrl(card.maps.neshan)
+      : '';
 
-  const baladUrl = card.maps.balad?.trim()
-    ? ensureHttpUrl(card.maps.balad)
-    : loc
-    ? `https://balad.ir/#16/${loc.lat.toFixed(6)}/${loc.lng.toFixed(6)}`
-    : '';
+  const baladUrl =
+    !isFloating && card.maps.balad?.trim()
+      ? ensureHttpUrl(card.maps.balad)
+      : loc
+      ? `https://balad.ir/#16/${loc.lat.toFixed(6)}/${loc.lng.toFixed(6)}`
+      : card.maps.balad?.trim()
+      ? ensureHttpUrl(card.maps.balad)
+      : '';
 
-  const googleUrl = card.maps.googleMaps?.trim()
-    ? ensureHttpUrl(card.maps.googleMaps)
-    : loc
-    ? `https://www.google.com/maps/search/?api=1&query=${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`
-    : '';
+  const googleUrl =
+    !isFloating && card.maps.googleMaps?.trim()
+      ? ensureHttpUrl(card.maps.googleMaps)
+      : loc
+      ? `https://www.google.com/maps/search/?api=1&query=${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`
+      : card.maps.googleMaps?.trim()
+      ? ensureHttpUrl(card.maps.googleMaps)
+      : '';
 
   if (neshanUrl) {
     result.push({
@@ -169,6 +179,7 @@ export function ensureHttpUrl(raw: string): string {
 }
 
 const ALLOWED_GUILDS = new Set([
+  'personal',
   'restaurant',
   'clinic',
   'shop',
@@ -299,6 +310,12 @@ export function encodeCardSharePayload(card: BusinessCard): string {
       Number(card.location.lng.toFixed(6)),
     ];
   }
+  if (card.floatingLocation || card.guild === 'personal') {
+    compact.fl = 1;
+  }
+  if (card.locationUpdatedAt?.trim()) {
+    compact.lu = card.locationUpdatedAt.trim().slice(0, 40);
+  }
 
   if (card.appearance) {
     compact.ap = {
@@ -397,6 +414,8 @@ export function decodeCardSharePayload(
       socials,
       maps,
       location,
+      floatingLocation: d.fl === 1 || guild === 'personal',
+      locationUpdatedAt: typeof d.lu === 'string' ? d.lu.slice(0, 40) : undefined,
       appearance: {
         accentColor: sanitizeHexColor(ap.ac) || '#0f766e',
         surfaceColor: sanitizeHexColor(ap.bg),

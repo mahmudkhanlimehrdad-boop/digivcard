@@ -38,6 +38,7 @@ interface HomePageProps {
   onOpenPrint: (card: BusinessCard) => void;
   onEditCard: (cardId: string) => void;
   onDeleteCard: (cardId: string) => void;
+  onSyncFloatingLocation?: (card: BusinessCard) => Promise<boolean>;
   onOpenAuth: () => void;
   onOpenPricing: () => void;
   onOpenNearby: (radiusKm?: number) => void;
@@ -90,6 +91,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenPrint,
   onEditCard,
   onDeleteCard,
+  onSyncFloatingLocation,
   onOpenAuth,
   onOpenPricing,
   onOpenNearby,
@@ -199,6 +201,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               onOpenPrint={onOpenPrint}
               onEditCard={onEditCard}
               onDeleteCard={onDeleteCard}
+              onSyncFloatingLocation={onSyncFloatingLocation}
               onCreateNew={() => onStartCreate()}
               onOpenAuth={onOpenAuth}
               onOpenPricing={onOpenPricing}

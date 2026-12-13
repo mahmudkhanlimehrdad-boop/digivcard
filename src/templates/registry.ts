@@ -755,6 +755,23 @@ export const TEMPLATE_LIST: TemplateConfig[] = Object.values(TEMPLATES);
 
 export const GUILD_PRESETS: GuildPreset[] = [
   {
+    id: 'personal',
+    nameFa: 'شخصی و عمومی',
+    shortDescFa: 'کارت ویزیت فردی بدون مکان ثابت با موقعیت مکانی شناور و لحظه‌ای',
+    recommendedTemplate: 'glass',
+    sampleData: {
+      fullName: 'امیرمحمد نادری',
+      jobTitle: 'مشاور و متخصص خدمات سیار',
+      companyName: 'فعالیت شخصی و مستقل',
+      bio: 'ارائه خدمات در محل و امکان مشاهده موقعیت مکانی لحظه‌ای من برای هماهنگی سریع.',
+      phone: '09123450011',
+      email: 'amir.naderi@example.ir',
+      website: 'https://kartnegar.ir',
+      address: 'موقعیت مکانی شناور (به‌روزرسانی لحظه‌ای)',
+      workingHours: 'هماهنگی تلفنی همه‌روزه',
+    },
+  },
+  {
     id: 'restaurant',
     nameFa: 'رستوران و کافه',
     shortDescFa: 'منو، رزرو میز، ساعت کاری و مسیریابی سریع',

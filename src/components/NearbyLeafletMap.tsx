@@ -12,6 +12,7 @@ interface NearbyLeafletMapProps {
 }
 
 const GUILD_COLORS: Record<GuildType, string> = {
+  personal: '#06b6d4',
   restaurant: '#ea580c',
   clinic: '#0284c7',
   shop: '#0f766e',
@@ -209,6 +210,7 @@ export const NearbyLeafletMap: React.FC<NearbyLeafletMapProps> = ({
       const popupHtml = `<div style="font-family:Vazirmatn,sans-serif;direction:rtl;text-align:right;min-width:160px;">
         <div style="font-weight:800;font-size:13px;color:#0f172a;">${item.fullName}</div>
         <div style="font-size:11px;color:#475569;margin-top:2px;">${item.jobTitle}</div>
+        ${item.floatingLocation ? `<div style="font-size:10px;font-weight:700;color:#0891b2;margin-top:3px;">موقعیت مکانی شناور (لحظه‌ای)</div>` : ''}
         <div style="font-size:11px;font-weight:700;color:#0f766e;margin-top:4px;">فاصله: ${item.distanceLabelFa}</div>
       </div>`;
 

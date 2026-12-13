@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import type {
   BusinessCard,
@@ -9,7 +9,8 @@ import type {
 } from './types';
 import { auth } from './lib/firebase';
 import { ensureUserProfile, signOutAccount } from './lib/firebaseAuth';
-import { cardRepository } from './lib/repository';
+import { haversineDistanceKm } from './lib/geohash';
+import { cardRepository, syncCardFloatingLocation } from './lib/repository';
 import { fetchOwnerCardsStats } from './lib/stats';
 import { getStoredTheme, saveTheme, type AppTheme } from './lib/storage';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -150,6 +151,116 @@ export default function App() {
       void refreshCards();
     }
   }, [authReady, firebaseUser?.uid, refreshCards]);
+
+  const savedCardsRef = useRef<BusinessCard[]>([]);
+  savedCardsRef.current = savedCards;
+  const lastAutoFloatSyncRef = useRef<{ lat: number; lng: number; time: number } | null>(
+    null
+  );
+
+  const hasFloatingCards = savedCards.some(
+    (c) => !c.isDemo && (c.floatingLocation || c.guild === 'personal')
+  );
+
+  // Passive background live sync when user owns floating-location cards & permission is already granted
+  useEffect(() => {
+    if (!hasFloatingCards || typeof navigator === 'undefined' || !navigator.geolocation) {
+      return;
+    }
+
+    let watchId: number | null = null;
+    let cancelled = false;
+
+    const startWatch = () => {
+      if (cancelled || watchId !== null) return;
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          const now = Date.now();
+          const prev = lastAutoFloatSyncRef.current;
+          if (
+            prev &&
+            haversineDistanceKm(prev.lat, prev.lng, lat, lng) < 0.08 &&
+            now - prev.time < 60000
+          ) {
+            return;
+          }
+          lastAutoFloatSyncRef.current = { lat, lng, time: now };
+
+          const floatingTargets = savedCardsRef.current.filter(
+            (c) => !c.isDemo && (c.floatingLocation || c.guild === 'personal')
+          );
+          if (floatingTargets.length === 0) return;
+
+          void Promise.all(
+            floatingTargets.map((card) =>
+              syncCardFloatingLocation(card, { lat, lng })
+            )
+          ).then((updatedList) => {
+            if (cancelled) return;
+            const byId = new Map(updatedList.map((c) => [c.id, c]));
+            setSavedCards((prevCards) =>
+              prevCards.map((c) => byId.get(c.id) ?? c)
+            );
+          });
+        },
+        () => {
+          // Silent background watch
+        },
+        { enableHighAccuracy: false, maximumAge: 30000, timeout: 15000 }
+      );
+    };
+
+    if ('permissions' in navigator && typeof navigator.permissions?.query === 'function') {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((status) => {
+          if (status.state === 'granted') {
+            startWatch();
+          }
+        })
+        .catch(() => {
+          // Ignore if Permissions API unavailable
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+      }
+    };
+  }, [hasFloatingCards]);
+
+  const handleSyncCardFloatingLocation = useCallback(
+    async (card: BusinessCard): Promise<boolean> => {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        return false;
+      }
+      return new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            try {
+              const updated = await syncCardFloatingLocation(card, {
+                lat: Number(pos.coords.latitude.toFixed(6)),
+                lng: Number(pos.coords.longitude.toFixed(6)),
+              });
+              setSavedCards((prev) =>
+                prev.map((c) => (c.id === updated.id ? updated : c))
+              );
+              resolve(true);
+            } catch {
+              resolve(false);
+            }
+          },
+          () => resolve(false),
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+    },
+    []
+  );
 
   // Browser history listener
   useEffect(() => {
@@ -328,6 +439,7 @@ export default function App() {
               onOpenPrint={handleOpenPrint}
               onEditCard={handleEditCard}
               onDeleteCard={handleDeleteCard}
+              onSyncFloatingLocation={handleSyncCardFloatingLocation}
               onOpenAuth={() => openAuthModal()}
               onOpenPricing={() => navigate('/pricing')}
               onOpenNearby={(radiusKm) =>
