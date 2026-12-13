@@ -1,19 +1,8 @@
 import React, { useState } from 'react';
-import {
-  BarChart3,
-  Check,
-  Copy,
-  ExternalLink,
-  Pencil,
-  Printer,
-  Radio,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import type { BusinessCard, CardStats, UserProfile } from '../types';
 import { resolveTemplateConfig } from '../templates/registry';
 import { canCreateAnotherCard, getPlanConfig } from '../lib/plans';
-import { copyToClipboard, getPublicCardUrl } from '../lib/share';
 import { toPersianDigits } from '../lib/slug';
 import { DEMO_SHOWCASE_CARDS } from '../lib/seed';
 import { CardRenderer } from './CardRenderer';
@@ -38,43 +27,16 @@ const HERO_SAMPLE_INDICES = [1, 2, 0] as const;
 export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
   cards,
   userProfile,
-  cardStatsMap,
   variant = 'section',
   onOpenCard,
-  onOpenPrint,
-  onEditCard,
-  onDeleteCard,
-  onSyncFloatingLocation,
   onCreateNew,
   onOpenAuth,
   onOpenPricing,
 }) => {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [syncingLocId, setSyncingLocId] = useState<string | null>(null);
-  const [syncedLocId, setSyncedLocId] = useState<string | null>(null);
   const [heroDemoIdx, setHeroDemoIdx] = useState<number>(0);
   const plan = getPlanConfig(userProfile?.plan);
   const canAddMore = canCreateAnotherCard(userProfile?.plan, cards.length);
   const isHero = variant === 'hero';
-
-  const handleCopy = async (card: BusinessCard) => {
-    const ok = await copyToClipboard(getPublicCardUrl(card));
-    if (ok) {
-      setCopiedId(card.id);
-      setTimeout(() => setCopiedId(null), 1800);
-    }
-  };
-
-  const handleSyncFloating = async (card: BusinessCard) => {
-    if (!onSyncFloatingLocation) return;
-    setSyncingLocId(card.id);
-    const ok = await onSyncFloatingLocation(card);
-    setSyncingLocId(null);
-    if (ok) {
-      setSyncedLocId(card.id);
-      setTimeout(() => setSyncedLocId(null), 2000);
-    }
-  };
 
   const activeHeroSample =
     DEMO_SHOWCASE_CARDS[HERO_SAMPLE_INDICES[heroDemoIdx]] ?? DEMO_SHOWCASE_CARDS[1];
@@ -230,186 +192,61 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
             </button>
           </div>
         )
+      ) : cards.length === 1 ? (
+        <div className="p-4 sm:p-5 rounded-2xl glass-well glass-stage-3d">
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={`مشاهده کارت ${cards[0].fullName}`}
+            onClick={() => onOpenCard(cards[0].slug)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onOpenCard(cards[0].slug);
+              }
+            }}
+            className="max-w-[420px] mx-auto cursor-pointer transition-transform duration-200 hover:scale-[1.01] rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <CardRenderer
+              card={cards[0]}
+              compact={isHero}
+              interactiveLinks={false}
+              staticPreview={Boolean(resolveTemplateConfig(cards[0].templateId).isFlip)}
+            />
+          </div>
+        </div>
       ) : (
         <div
           className={
             isHero
-              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:max-h-[470px] lg:overflow-y-auto p-1.5'
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:max-h-[470px] lg:overflow-y-auto p-1'
               : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
           }
         >
           {cards.map((card) => {
-            const tplName = resolveTemplateConfig(card.templateId).nameFa;
-            const stats = cardStatsMap[card.id];
-
+            const tpl = resolveTemplateConfig(card.templateId);
             return (
               <div
                 key={card.id}
-                className={`${
-                  isHero ? 'p-4 rounded-2xl glass-card' : 'p-5 rounded-2xl glass-card glass-card-interactive'
-                } flex flex-col justify-between gap-3.5`}
+                role="button"
+                tabIndex={0}
+                aria-label={`مشاهده کارت ${card.fullName}`}
+                onClick={() => onOpenCard(card.slug)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenCard(card.slug);
+                  }
+                }}
+                className="p-3.5 sm:p-4 rounded-2xl glass-well cursor-pointer transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-slate-900 dark:text-white truncate">
-                        {card.fullName}
-                      </h3>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-                        {card.jobTitle}
-                        {card.companyName ? ` · ${card.companyName}` : ''}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                    <span>قالب {tplName}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="truncate" dir="ltr">
-                      /c/{card.slug}
-                    </span>
-                  </div>
-
-                  {(card.floatingLocation || card.guild === 'personal') && (
-                    <div className="p-2.5 rounded-xl glass-well-sm flex items-center justify-between gap-2 text-[11px]">
-                      <span className="inline-flex items-center gap-1.5 font-bold text-teal-800 dark:text-cyan-300 min-w-0 truncate">
-                        <Radio className="w-3.5 h-3.5 shrink-0 animate-pulse" />
-                        <span className="truncate">موقعیت شناور فعال</span>
-                      </span>
-                      {onSyncFloatingLocation && (
-                        <button
-                          type="button"
-                          disabled={syncingLocId === card.id}
-                          onClick={() => handleSyncFloating(card)}
-                          className="px-2.5 py-1 rounded-lg glass-btn text-[10px] font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-60"
-                        >
-                          {syncedLocId === card.id ? (
-                            <>
-                              <Check className="w-3 h-3 text-teal-600 dark:text-cyan-300" />
-                              ثبت شد
-                            </>
-                          ) : (
-                            <>
-                              <RefreshCw
-                                className={`w-3 h-3 ${
-                                  syncingLocId === card.id ? 'animate-spin' : ''
-                                }`}
-                              />
-                              همگام‌سازی مکان
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {userProfile && stats && (
-                    <div className="pt-2.5 border-t border-slate-300/40 dark:border-cyan-200/15 space-y-2">
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
-                        <span className="inline-flex items-center gap-1 font-semibold">
-                          <BarChart3 className="w-3.5 h-3.5 text-teal-700 dark:text-cyan-300" />
-                          آمار کارت
-                        </span>
-                        <span className="tabular-nums-fa font-bold text-slate-900 dark:text-white">
-                          {toPersianDigits(stats.totalViews)} بازدید
-                        </span>
-                      </div>
-
-                      {plan.allowDetailedStats ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] text-center text-slate-600 dark:text-slate-300 pt-1">
-                          <div className="p-2 rounded-xl glass-well-sm">
-                            <span className="block font-bold text-slate-900 dark:text-white tabular-nums-fa">
-                              {toPersianDigits(stats.totalCalls)}
-                            </span>
-                            <span>تماس</span>
-                          </div>
-                          <div className="p-2 rounded-xl glass-well-sm">
-                            <span className="block font-bold text-slate-900 dark:text-white tabular-nums-fa">
-                              {toPersianDigits(stats.totalVCardDownloads)}
-                            </span>
-                            <span>مخاطب</span>
-                          </div>
-                          <div className="p-2 rounded-xl glass-well-sm">
-                            <span className="block font-bold text-slate-900 dark:text-white tabular-nums-fa">
-                              {toPersianDigits(stats.totalMapClicks)}
-                            </span>
-                            <span>مسیر</span>
-                          </div>
-                          <div className="p-2 rounded-xl glass-well-sm">
-                            <span className="block font-bold text-slate-900 dark:text-white tabular-nums-fa">
-                              {toPersianDigits(stats.totalShares)}
-                            </span>
-                            <span>اشتراک</span>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={onOpenPricing}
-                          className="text-[11px] text-teal-700 dark:text-cyan-300 hover:underline"
-                        >
-                          آمار کامل کلیک‌ها با ارتقای پلن
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-3 border-t border-slate-300/40 dark:border-cyan-200/15 flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenCard(card.slug)}
-                    className="px-3.5 py-2 min-h-[40px] rounded-xl glass-btn-primary text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    مشاهده کارت
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onOpenPrint(card)}
-                      title="نسخه چاپ و QR"
-                      aria-label="نسخه چاپ و QR"
-                      className="w-9 h-9 rounded-xl glass-btn text-slate-600 dark:text-slate-200 flex items-center justify-center"
-                    >
-                      <Printer className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(card)}
-                      title="کپی لینک"
-                      aria-label="کپی لینک کارت"
-                      className="w-9 h-9 rounded-xl glass-btn text-slate-600 dark:text-slate-200 flex items-center justify-center"
-                    >
-                      {copiedId === card.id ? (
-                        <Check className="w-4 h-4 text-teal-600 dark:text-cyan-300" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onEditCard(card.id)}
-                      title="ویرایش کارت"
-                      aria-label="ویرایش کارت"
-                      className="w-9 h-9 rounded-xl glass-btn text-slate-600 dark:text-slate-200 flex items-center justify-center"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onDeleteCard(card.id)}
-                      title="حذف کارت"
-                      aria-label="حذف کارت"
-                      className="w-9 h-9 rounded-xl glass-btn text-rose-600 dark:text-rose-400 flex items-center justify-center"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                <div className="max-w-[420px] mx-auto">
+                  <CardRenderer
+                    card={card}
+                    compact={isHero}
+                    interactiveLinks={false}
+                    staticPreview={Boolean(tpl.isFlip)}
+                  />
                 </div>
               </div>
             );

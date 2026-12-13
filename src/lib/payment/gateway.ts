@@ -198,7 +198,7 @@ export async function checkoutPlanWithGateway(
     userId,
     planId,
     amountToman: plan.priceMonthlyToman,
-    description: `ارتقای حساب کارت‌نگار به پلن ${plan.nameFa}`,
+    description: `ارتقای حساب DigiVcard به پلن ${plan.nameFa}`,
     callbackUrl,
     email: contact?.email,
     mobile: contact?.mobile,

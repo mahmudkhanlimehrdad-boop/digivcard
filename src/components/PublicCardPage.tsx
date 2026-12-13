@@ -356,7 +356,7 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
           className="glass-btn px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 inline-flex items-center gap-1.5"
         >
           <ArrowRight className="w-4 h-4" />
-          کارت‌نگار
+          <span dir="ltr">DigiVcard</span>
         </button>
 
         <button
@@ -714,7 +714,7 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
           onClick={onCreateOwn}
           className="glass-btn px-4 py-2 rounded-xl text-xs text-slate-800 dark:text-slate-100 hover:text-teal-700 dark:hover:text-cyan-300 transition-colors"
         >
-          ساخته‌شده با <span className="font-bold">کارت‌نگار</span> · کارت رایگان خود را بسازید
+          ساخته‌شده با <span className="font-bold" dir="ltr">DigiVcard</span> · کارت رایگان خود را بسازید
         </button>
       </footer>
 

@@ -54,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={(e) => handleAnchorOrRoute(e, '/')}
             className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
           >
-            کارت‌نگار
+            <span dir="ltr">DigiVcard</span>
           </a>
 
           {/* Zone 2: Clean single-line navigation links */}

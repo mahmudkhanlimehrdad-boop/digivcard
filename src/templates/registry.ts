@@ -766,7 +766,7 @@ export const GUILD_PRESETS: GuildPreset[] = [
       bio: 'ارائه خدمات در محل و امکان مشاهده موقعیت مکانی لحظه‌ای من برای هماهنگی سریع.',
       phone: '09123450011',
       email: 'amir.naderi@example.ir',
-      website: 'https://kartnegar.ir',
+      website: 'https://digivcard.ir',
       address: 'موقعیت مکانی شناور (به‌روزرسانی لحظه‌ای)',
       workingHours: 'هماهنگی تلفنی همه‌روزه',
     },

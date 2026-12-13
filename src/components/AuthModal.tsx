@@ -105,7 +105,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
-      aria-label="ورود یا ثبت‌نام در کارت‌نگار"
+      aria-label="ورود یا ثبت‌نام در DigiVcard"
     >
       <div className="glass-surface w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="flex items-start justify-between gap-3">

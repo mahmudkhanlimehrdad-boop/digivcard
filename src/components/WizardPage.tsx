@@ -5,8 +5,6 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  Copy,
-  ExternalLink,
   Eye,
   EyeOff,
   Lock,
@@ -18,7 +16,6 @@ import type {
   CardAppearance,
   GuildType,
   PlanId,
-  QrConfig,
   TemplateId,
 } from '../types';
 import { GUILD_PRESETS, resolveTemplateConfig } from '../templates/registry';
@@ -30,9 +27,7 @@ import {
 import { cardRepository } from '../lib/repository';
 import { resolveQrConfig } from '../lib/qr';
 import { generateSlugFromName, toEnglishDigits } from '../lib/slug';
-import { copyToClipboard, getPublicCardUrl } from '../lib/share';
 import { CardRenderer } from './CardRenderer';
-import { QrStudio } from './QrStudio';
 import { WizardStep1 } from './WizardStep1';
 import { WizardStep2 } from './WizardStep2';
 import { WizardStep3 } from './WizardStep3';
@@ -118,8 +113,6 @@ export const WizardPage: React.FC<WizardPageProps> = ({
   const [slugError, setSlugError] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [publishedCard, setPublishedCard] = useState<BusinessCard | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [previewViewport, setPreviewViewport] = useState<'mobile' | 'desktop'>(
     'desktop'
@@ -265,11 +258,8 @@ export const WizardPage: React.FC<WizardPageProps> = ({
         ...draft,
         slug: finalSlug,
       });
-      setPublishedCard(saved);
       onSaved(saved);
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      onOpenCard(saved.slug);
     } catch (err) {
       let friendlyMessage = 'ذخیره کارت با خطا مواجه شد. لطفاً دوباره تلاش کنید.';
       if (err instanceof Error && err.message) {
@@ -295,116 +285,6 @@ export const WizardPage: React.FC<WizardPageProps> = ({
   };
 
   const activeTemplate = resolveTemplateConfig(draft.templateId);
-
-  if (publishedCard) {
-    const publicUrl = getPublicCardUrl(publishedCard);
-    return (
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        <div className="p-5 sm:p-10 rounded-3xl glass-surface space-y-7">
-          <div className="flex flex-col items-center text-center space-y-3">
-            <div className="w-16 h-16 rounded-2xl glass-socket text-teal-700 dark:text-cyan-300 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
-            <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
-              کارت ویزیت شما با موفقیت منتشر شد
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md leading-relaxed">
-              {publishedCard.ownerId
-                ? 'صفحه عمومی کارت روی سرور ثبت شد و با اسکن کد QR برای تمام کاربران و مهمانان قابل مشاهده است.'
-                : 'لینک و کد QR اختصاصی شما بلافاصله برای اسکن توسط همه کاربران و مهمانان آماده است. کد QR را می‌توانید زیر همین بخش تنظیم و دانلود کنید.'}
-            </p>
-          </div>
-
-          <div className="max-w-md mx-auto p-4 sm:p-5 rounded-3xl glass-well">
-            <CardRenderer card={publishedCard} />
-          </div>
-
-          <div className="max-w-lg mx-auto space-y-3">
-            <div
-              dir="ltr"
-              className="px-4 py-3 rounded-2xl glass-well-sm text-xs sm:text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 overflow-hidden"
-            >
-              <span className="truncate font-mono">{publicUrl}</span>
-              <button
-                type="button"
-                onClick={async () => {
-                  const ok = await copyToClipboard(publicUrl);
-                  if (ok) {
-                    setCopiedLink(true);
-                    setTimeout(() => setCopiedLink(false), 1800);
-                  }
-                }}
-                className="px-3.5 py-2 rounded-xl glass-btn text-slate-900 dark:text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-              >
-                {copiedLink ? <Check className="w-3.5 h-3.5 text-teal-600 dark:text-cyan-300" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedLink ? 'کپی شد' : 'کپی لینک'}
-              </button>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => onOpenCard(publishedCard.slug)}
-                className="flex-1 px-5 py-3 min-h-[46px] rounded-xl glass-btn-primary text-sm font-bold inline-flex items-center justify-center gap-2"
-              >
-                <ExternalLink className="w-4 h-4" />
-                مشاهده صفحه عمومی کارت
-              </button>
-              <button
-                type="button"
-                onClick={onCancel}
-                className="px-5 py-3 min-h-[46px] rounded-xl glass-btn text-slate-800 dark:text-slate-100 text-sm font-bold"
-              >
-                بازگشت به خانه
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-6 lg:p-8 rounded-3xl glass-surface">
-          <QrStudio
-            card={publishedCard}
-            userPlan={userPlan}
-            onChangeQr={async (nextQr: QrConfig) => {
-              const nextCard = { ...publishedCard, qr: nextQr };
-              setPublishedCard(nextCard);
-              try {
-                await cardRepository.saveCard(nextCard);
-                onSaved(nextCard);
-              } catch (err) {
-                console.warn('QR update sync skipped:', err);
-              }
-            }}
-            onSyncAppearance={async (patch: Partial<CardAppearance>) => {
-              const nextCard = {
-                ...publishedCard,
-                appearance: { ...publishedCard.appearance, ...patch },
-              };
-              setPublishedCard(nextCard);
-              try {
-                await cardRepository.saveCard(nextCard);
-                onSaved(nextCard);
-              } catch (err) {
-                console.warn('Appearance update sync skipped:', err);
-              }
-            }}
-            onUploadLogo={async (logoDataUrl: string) => {
-              const nextCard = { ...publishedCard, logoDataUrl };
-              setPublishedCard(nextCard);
-              try {
-                await cardRepository.saveCard(nextCard);
-                onSaved(nextCard);
-              } catch (err) {
-                console.warn('Logo upload sync skipped:', err);
-              }
-            }}
-            onOpenPrint={() => onOpenPrint(publishedCard)}
-            onOpenPricing={onOpenPricing}
-          />
-        </div>
-      </main>
-    );
-  }
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">

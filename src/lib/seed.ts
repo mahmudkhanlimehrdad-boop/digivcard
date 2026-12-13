@@ -19,13 +19,13 @@ function makeDemo(
     companyName: 'مجموعه نمونه',
     bio: 'معرفی کوتاه خدمات و راه‌های ارتباط مستقیم با مشتریان.',
     phone: '09123456789',
-    email: 'info@kartnegar.ir',
-    website: 'https://kartnegar.ir',
+    email: 'info@digivcard.ir',
+    website: 'https://digivcard.ir',
     address: 'تهران، خیابان ولیعصر، پلاک ۱۲۰',
     workingHours: '۹:۰۰ تا ۱۸:۰۰',
     socials: {
-      instagram: 'kartnegar.ir',
-      telegram: 'kartnegar_ir',
+      instagram: 'digivcard.ir',
+      telegram: 'digivcard_ir',
       whatsapp: '09123456789',
     },
     maps: {

@@ -554,7 +554,7 @@ async function handlePlacesSearch(url: URL, env: WorkerEnv): Promise<Response> {
     )}`;
     const upstream = await fetch(nominatimUrl, {
       headers: {
-        'User-Agent': 'KartNegarApp/1.0',
+        'User-Agent': 'DigiVcardApp/1.0',
         Accept: 'application/json',
       },
     });

@@ -87,10 +87,10 @@ export const PricingPage: React.FC<PricingPageProps> = ({
             className="glass-btn px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-teal-700 dark:text-cyan-300 inline-flex items-center gap-1.5"
           >
             <ArrowRight className="w-3.5 h-3.5" />
-            بازگشت به کارت‌نگار
+            بازگشت به DigiVcard
           </button>
           <h1 className="text-2xl sm:text-4xl font-black text-slate-950 dark:text-white text-balance pt-1">
-            تعرفه‌ها و پلن‌های کارت‌نگار
+            تعرفه‌ها و پلن‌های DigiVcard
           </h1>
           <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
             با پلن رایگان شروع کنید و هر زمان نیاز به قالب‌های سه‌بعدی، چاپ حرفه‌ای و آمار دقیق داشتید ارتقا دهید.
