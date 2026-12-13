@@ -20,6 +20,9 @@ import {
   TEMPLATE_LIST,
 } from '../templates/registry';
 import { isTemplateAllowedOnPlan } from '../lib/plans';
+import { DEMO_SHOWCASE_CARDS } from '../lib/seed';
+import { toPersianDigits } from '../lib/slug';
+import { CardRenderer } from './CardRenderer';
 import { GuildIcon } from './SocialIcon';
 
 interface WizardStep1Props {
@@ -166,10 +169,10 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
       {/* 2. Template Selection */}
       <div>
         <h3 className="text-base font-extrabold text-slate-900 dark:text-white mb-1">
-          ۲. قالب کارت ویزیت را انتخاب کنید ({TEMPLATE_LIST.length} قالب)
+          ۲. قالب کارت ویزیت را انتخاب کنید ({toPersianDigits(TEMPLATE_LIST.length)} قالب)
         </h3>
         <p className="text-xs text-slate-600 dark:text-slate-300 mb-3">
-          دسته‌بندی دلخواه را فیلتر کنید و نتیجه را هم‌زمان در پیش‌نمایش ببینید.
+          دسته‌بندی دلخواه را فیلتر کنید و طرح واقعی هر قالب را قبل از انتخاب ببینید.
         </p>
 
         {/* Category Filter Tabs */}
@@ -190,24 +193,39 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
           ))}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 gap-3.5 max-h-[420px] overflow-y-auto p-1.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[580px] overflow-y-auto p-1.5">
           {filteredTemplates.map((tpl) => {
             const active = draft.templateId === tpl.id;
             const isRecommended =
               GUILD_PRESETS.find((g) => g.id === draft.guild)?.recommendedTemplate ===
               tpl.id;
+            const sampleCard =
+              DEMO_SHOWCASE_CARDS.find((c) => c.templateId === tpl.id) ?? {
+                ...DEMO_SHOWCASE_CARDS[0],
+                templateId: tpl.id,
+                appearance: { ...tpl.defaultAppearance },
+              };
 
             return (
-              <button
+              <div
                 key={tpl.id}
-                type="button"
+                role="button"
+                tabIndex={0}
+                aria-pressed={active}
                 onClick={() => onSelectTemplate(tpl.id)}
-                className={`p-3.5 rounded-2xl text-right transition-all flex flex-col justify-between gap-2 ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectTemplate(tpl.id);
+                  }
+                }}
+                className={`p-3.5 rounded-2xl text-right transition-all flex flex-col gap-3 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-cyan-400 ${
                   active
-                    ? 'glass-well border-2 border-cyan-400/75 shadow-[0_0_20px_-6px_rgba(43,240,255,0.35)]'
+                    ? 'glass-well border-2 border-teal-600 dark:border-cyan-400 shadow-[0_0_24px_-6px_rgba(43,240,255,0.42)]'
                     : 'glass-card glass-card-interactive'
                 }`}
               >
+                {/* Header: Name + Status + Checkmark */}
                 <div className="flex items-start justify-between gap-2 w-full">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -226,9 +244,6 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                      {tpl.subtitleFa}
-                    </p>
                   </div>
 
                   <span
@@ -242,19 +257,26 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
                   </span>
                 </div>
 
-                {/* Color & style swatch indicator */}
-                <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-500 dark:text-slate-300">
-                  <span
-                    className="w-4 h-4 rounded-md shadow-sm border border-black/15 shrink-0"
-                    style={{ background: tpl.defaultVars['--bg'] }}
-                  />
-                  <span
-                    className="w-4 h-4 rounded-md shadow-sm border border-black/15 shrink-0"
-                    style={{ background: tpl.defaultVars['--ac'] }}
-                  />
-                  <span>{tpl.isDarkSurface ? 'تیره / رنگی' : 'روشن'}</span>
+                {/* Clean Miniature Live Design Preview */}
+                <div
+                  aria-hidden="true"
+                  className="relative w-full h-[184px] sm:h-[192px] rounded-xl glass-well-sm overflow-hidden flex items-start justify-center pt-3 px-2 pointer-events-none"
+                >
+                  <div className="w-[390px] shrink-0 origin-top scale-[0.52] sm:scale-[0.55]">
+                    <CardRenderer
+                      card={sampleCard}
+                      compact
+                      interactiveLinks={false}
+                      staticPreview
+                    />
+                  </div>
                 </div>
-              </button>
+
+                {/* Concise Single-Line Template Style Caption */}
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                  {tpl.subtitleFa}
+                </p>
+              </div>
             );
           })}
         </div>

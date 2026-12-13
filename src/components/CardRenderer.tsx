@@ -44,6 +44,7 @@ interface CardRendererProps extends FlatCardInput {
   card?: BusinessCard;
   compact?: boolean;
   interactiveLinks?: boolean;
+  staticPreview?: boolean;
   onAddressClick?: () => void;
 }
 
@@ -114,6 +115,7 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
   templateId: flatTemplateId,
   compact = false,
   interactiveLinks = true,
+  staticPreview = false,
   onAddressClick,
 }) => {
   // Normalize either BusinessCard or flat props
@@ -412,25 +414,34 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
       {/* Address & Map Block (.map) */}
       {(normalizedCard.address || googleMapsUrl) && (
         <div className="map">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (onAddressClick) {
-                onAddressClick();
-              } else if (googleMapsUrl) {
-                window.open(googleMapsUrl, '_blank', 'noopener,noreferrer');
-              }
-            }}
-            className="flex items-start gap-1.5 text-right min-w-0 flex-1"
-          >
-            <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ac)' }} />
-            <span className={compact ? 'truncate' : 'leading-relaxed'}>
-              {normalizedCard.address || 'مشاهده موقعیت روی نقشه'}
-            </span>
-          </button>
+          {staticPreview ? (
+            <div className="flex items-start gap-1.5 text-right min-w-0 flex-1">
+              <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ac)' }} />
+              <span className={compact ? 'truncate' : 'leading-relaxed'}>
+                {normalizedCard.address || 'مشاهده موقعیت روی نقشه'}
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onAddressClick) {
+                  onAddressClick();
+                } else if (googleMapsUrl) {
+                  window.open(googleMapsUrl, '_blank', 'noopener,noreferrer');
+                }
+              }}
+              className="flex items-start gap-1.5 text-right min-w-0 flex-1"
+            >
+              <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ac)' }} />
+              <span className={compact ? 'truncate' : 'leading-relaxed'}>
+                {normalizedCard.address || 'مشاهده موقعیت روی نقشه'}
+              </span>
+            </button>
+          )}
 
-          {googleMapsUrl && interactiveLinks && (
+          {googleMapsUrl && interactiveLinks && !staticPreview && (
             <a
               href={googleMapsUrl}
               target="_blank"
@@ -488,16 +499,20 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
       >
         <div
           className={`card ${template.layoutClass} ${isFlipped ? 'on' : ''}`}
-          role="button"
-          tabIndex={0}
-          aria-label="چرخش کارت ویزیت"
-          onClick={() => setIsFlipped((prev) => !prev)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setIsFlipped((prev) => !prev);
-            }
-          }}
+          role={staticPreview ? undefined : 'button'}
+          tabIndex={staticPreview ? undefined : 0}
+          aria-label={staticPreview ? undefined : 'چرخش کارت ویزیت'}
+          onClick={staticPreview ? undefined : () => setIsFlipped((prev) => !prev)}
+          onKeyDown={
+            staticPreview
+              ? undefined
+              : (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setIsFlipped((prev) => !prev);
+                  }
+                }
+          }
         >
           <div className="fl">
             <div className="fr">{renderFace(true)}</div>
@@ -524,8 +539,8 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
     <div
       className={`card-wrapper ${isTilt ? 'tilt-wrap' : ''}`}
       style={cssVars as React.CSSProperties}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      onMouseMove={staticPreview ? undefined : handleMouseMove}
+      onMouseLeave={staticPreview ? undefined : handleMouseLeave}
     >
       <div ref={cardRef} className={`card ${template.layoutClass}`}>
         {renderFace(false)}
