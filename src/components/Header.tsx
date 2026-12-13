@@ -13,6 +13,7 @@ import {
 import type { UserProfile } from '../types';
 import type { AppTheme } from '../lib/storage';
 import { getPlanConfig } from '../lib/plans';
+import { DigiVcardLogo } from './DigiVcardLogo';
 
 interface HeaderProps {
   currentPath: string;
@@ -48,13 +49,14 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       <header className="sticky top-0 z-40 glass-header">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-2 md:gap-6 lg:gap-8">
-          {/* Zone 1: Brand wordmark */}
+          {/* Zone 1: Brand logo & wordmark */}
           <a
             href="/"
             onClick={(e) => handleAnchorOrRoute(e, '/')}
-            className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
+            aria-label="DigiVcard - صفحه اصلی"
+            className="inline-flex items-center whitespace-nowrap shrink-0 transition-transform duration-200 hover:scale-[1.02]"
           >
-            <span dir="ltr">DigiVcard</span>
+            <DigiVcardLogo size="md" />
           </a>
 
           {/* Zone 2: Clean single-line navigation links */}

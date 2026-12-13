@@ -10,6 +10,7 @@ import {
   signInWithEmail,
   signInWithGoogle,
 } from '../lib/firebaseAuth';
+import { DigiVcardLogo } from './DigiVcardLogo';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -109,14 +110,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     >
       <div className="glass-surface w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900 dark:text-zinc-50">
-              ورود یا ساخت حساب کاربری
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1">
-              {reasonMessage ||
-                'برای ذخیره دائمی کارت‌ها، آپلود تصاویر و دسترسی به آمار بازدید وارد شوید.'}
-            </p>
+          <div className="flex items-start gap-3">
+            <DigiVcardLogo size="md" showWordmark={false} className="mt-0.5 shrink-0" />
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-zinc-50">
+                ورود یا ساخت حساب کاربری
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1">
+                {reasonMessage ||
+                  'برای ذخیره دائمی کارت‌ها، آپلود تصاویر و دسترسی به آمار بازدید وارد شوید.'}
+              </p>
+            </div>
           </div>
           <button
             type="button"

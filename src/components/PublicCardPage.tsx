@@ -48,6 +48,7 @@ import { MapPickerModal } from './MapPickerModal';
 import { LeafletMap } from './LeafletMap';
 import { QrCodeCanvas } from './QrCodeCanvas';
 import { SocialGlyph } from './SocialIcon';
+import { DigiVcardLogo } from './DigiVcardLogo';
 import { recordCardStat } from '../lib/stats';
 
 interface PublicCardPageProps {
@@ -353,10 +354,10 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
         <button
           type="button"
           onClick={onNavigateHome}
-          className="glass-btn px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 inline-flex items-center gap-1.5"
+          className="glass-btn px-3 py-1.5 min-h-[40px] rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 inline-flex items-center gap-2"
         >
-          <ArrowRight className="w-4 h-4" />
-          <span dir="ltr">DigiVcard</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+          <DigiVcardLogo size="sm" />
         </button>
 
         <button
@@ -712,9 +713,11 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
         <button
           type="button"
           onClick={onCreateOwn}
-          className="glass-btn px-4 py-2 rounded-xl text-xs text-slate-800 dark:text-slate-100 hover:text-teal-700 dark:hover:text-cyan-300 transition-colors"
+          className="glass-btn px-4 py-2 rounded-xl text-xs text-slate-800 dark:text-slate-100 hover:text-teal-700 dark:hover:text-cyan-300 transition-colors inline-flex items-center gap-1.5"
         >
-          ساخته‌شده با <span className="font-bold" dir="ltr">DigiVcard</span> · کارت رایگان خود را بسازید
+          <span>ساخته‌شده با</span>
+          <DigiVcardLogo size="sm" />
+          <span>· کارت رایگان خود را بسازید</span>
         </button>
       </footer>
 

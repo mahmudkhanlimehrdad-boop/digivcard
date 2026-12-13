@@ -1,4 +1,5 @@
 import React from 'react';
+import { DigiVcardLogo } from './DigiVcardLogo';
 
 interface FooterProps {
   onNavigate: (path: string) => void;
@@ -8,11 +9,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
     <footer className="mt-20 px-4 sm:px-6 pb-8">
       <div className="max-w-7xl mx-auto rounded-3xl glass-surface px-6 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-sm text-slate-600 dark:text-slate-300">
-        <div>
-          <p className="font-black text-base text-slate-900 dark:text-white">
-            <span dir="ltr">DigiVcard</span>
-          </p>
-          <p className="text-xs mt-1.5 leading-relaxed">
+        <div className="space-y-2">
+          <DigiVcardLogo size="lg" />
+          <p className="text-xs leading-relaxed">
             ساخت کارت ویزیت الکترونیکی فارسی برای اصناف، پزشکان، وکلا، فروشگاه‌ها و فریلنسرها
           </p>
         </div>
