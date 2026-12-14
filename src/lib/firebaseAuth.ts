@@ -38,7 +38,20 @@ export function normalizeIranPhone(rawPhone: string): string {
   return digits;
 }
 
+export function isDuplicateEmailAuthError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code || '';
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return (
+    code === 'auth/email-already-in-use' ||
+    msg.includes('auth/email-already-in-use') ||
+    msg.includes('EMAIL_EXISTS')
+  );
+}
+
 export function mapFirebaseAuthError(err: unknown): string {
+  if (isDuplicateEmailAuthError(err)) {
+    return 'هشدار: این ایمیل قبلاً استفاده شده است. لطفاً وارد حساب خود شوید یا از ایمیل دیگری استفاده کنید.';
+  }
   const code = (err as { code?: string })?.code || '';
   switch (code) {
     case 'auth/invalid-email':
@@ -47,8 +60,6 @@ export function mapFirebaseAuthError(err: unknown): string {
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return 'ایمیل یا رمز عبور اشتباه است.';
-    case 'auth/email-already-in-use':
-      return 'این ایمیل قبلاً ثبت شده است؛ از بخش ورود استفاده کنید.';
     case 'auth/weak-password':
       return 'رمز عبور باید حداقل ۶ کاراکتر باشد.';
     case 'auth/too-many-requests':
@@ -62,6 +73,13 @@ export function mapFirebaseAuthError(err: unknown): string {
     default:
       return err instanceof Error ? err.message : 'خطا در احراز هویت رخ داد.';
   }
+}
+
+export function isPasswordUserVerified(user: User | null): boolean {
+  if (!user) return false;
+  if (user.emailVerified) return true;
+  // Non-password providers (e.g., Google) are considered verified
+  return user.providerData.some((p) => p.providerId !== 'password');
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
@@ -79,11 +97,28 @@ export async function registerWithEmail(
     await updateProfile(cred.user, { displayName: displayName.trim() });
   }
   try {
-    await sendEmailVerification(cred.user);
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : undefined;
+    if (origin) {
+      await sendEmailVerification(cred.user, { url: origin });
+    } else {
+      await sendEmailVerification(cred.user);
+    }
   } catch {
-    // Non-blocking if email template is not yet configured
+    try {
+      await sendEmailVerification(cred.user);
+    } catch {
+      // Non-blocking if email template is not yet configured
+    }
   }
   return cred.user;
+}
+
+export async function refreshAuthenticatedUser(): Promise<User | null> {
+  if (!auth.currentUser) return null;
+  await auth.currentUser.reload();
+  await auth.currentUser.getIdToken(true);
+  return auth.currentUser;
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {
@@ -100,12 +135,45 @@ export async function signOutAccount(): Promise<void> {
   await signOut(auth);
 }
 
+export const BOOTSTRAP_ADMIN_EMAIL = 'mehrdadmahmodkhanli@gmail.com';
+
 function timestampToIso(value: unknown, fallbackIso: string): string {
   if (value instanceof Timestamp) {
     return value.toDate().toISOString();
   }
   if (typeof value === 'string') return value;
   return fallbackIso;
+}
+
+async function resolveAdminStatus(user: User): Promise<{
+  isAdmin: boolean;
+  isPendingAdminVerification: boolean;
+}> {
+  const normalizedEmail = (user.email || '').trim().toLowerCase();
+  const isBootstrapEmail = normalizedEmail === BOOTSTRAP_ADMIN_EMAIL;
+  const isVerifiedBootstrapAdmin = isBootstrapEmail && Boolean(user.emailVerified);
+
+  let hasAdminDoc = false;
+  try {
+    const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+    hasAdminDoc = adminSnap.exists();
+  } catch {
+    hasAdminDoc = false;
+  }
+
+  const isAdmin = Boolean(isVerifiedBootstrapAdmin || hasAdminDoc);
+  const isPendingAdminVerification = Boolean(
+    isBootstrapEmail && !user.emailVerified && !hasAdminDoc
+  );
+
+  return { isAdmin, isPendingAdminVerification };
+}
+
+export async function resendCurrentUserVerification(): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('ابتدا وارد حساب کاربری خود شوید.');
+  }
+  await sendEmailVerification(auth.currentUser);
 }
 
 export async function ensureUserProfile(
@@ -118,7 +186,11 @@ export async function ensureUserProfile(
   const cleanPhone = extra?.phoneNumber?.trim() || user.phoneNumber || undefined;
 
   try {
-    const snap = await getDoc(userRef);
+    const [snap, adminStatus] = await Promise.all([
+      getDoc(userRef),
+      resolveAdminStatus(user),
+    ]);
+
     if (snap.exists()) {
       const data = snap.data();
       if (cleanPhone && !data.phoneNumber) {
@@ -134,6 +206,8 @@ export async function ensureUserProfile(
         phoneNumber: data.phoneNumber || cleanPhone,
         plan: (data.plan as PlanId) || 'free',
         planExpiresAt: data.planExpiresAt || undefined,
+        isAdmin: adminStatus.isAdmin,
+        isPendingAdminVerification: adminStatus.isPendingAdminVerification,
         createdAt: timestampToIso(data.createdAt, nowIso),
         updatedAt: timestampToIso(data.updatedAt, nowIso),
       };
@@ -157,12 +231,21 @@ export async function ensureUserProfile(
       email: user.email || undefined,
       phoneNumber: cleanPhone,
       plan: 'free',
+      isAdmin: adminStatus.isAdmin,
+      isPendingAdminVerification: adminStatus.isPendingAdminVerification,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
+}
+
+export async function reloadCurrentUserProfile(): Promise<UserProfile | null> {
+  if (!auth.currentUser) return null;
+  await auth.currentUser.reload();
+  await auth.currentUser.getIdToken(true);
+  return ensureUserProfile(auth.currentUser);
 }
 
 export async function updateUserSubscriptionPlan(

@@ -172,6 +172,17 @@ export interface UserProfile {
   phoneNumber?: string;
   plan: PlanId;
   planExpiresAt?: string;
+  isAdmin?: boolean;
+  isPendingAdminVerification?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminRecord {
+  uid: string;
+  email?: string;
+  displayName?: string;
+  grantedBy: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -216,6 +227,14 @@ export type NearbyReportReason =
   | 'closed_business'
   | 'wrong_contact'
   | 'spam';
+
+export interface NearbyReportRecord {
+  id: string;
+  cardId: string;
+  reporterId: string;
+  reason: NearbyReportReason;
+  createdAt: string;
+}
 
 export interface NearbyCardItem {
   id: string;

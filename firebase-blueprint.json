@@ -326,7 +326,7 @@
     },
     "NearbyReport": {
       "title": "NearbyReport",
-      "description": "User-submitted report on a public nearby card (deletable by reporter for undo).",
+      "description": "User-submitted report on a public nearby card (deletable by reporter for undo or resolved by admin).",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -336,6 +336,20 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "cardId", "reporterId", "reason", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "RBAC admin assignment granting platform management privileges to a verified user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -343,9 +357,13 @@
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Private user profiles and subscription tier state."
     },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "RBAC admin registry managed by admins."
+    },
     "/cards/{cardId}": {
       "schema": { "$ref": "#/entities/BusinessCard" },
-      "description": "User business cards; readable individually by ID, writable/listable only by ownerId."
+      "description": "User business cards; readable individually by ID, writable/listable by ownerId or verified admin."
     },
     "/slugs/{slug}": {
       "schema": { "$ref": "#/entities/CardSlugIndex" },
@@ -353,11 +371,11 @@
     },
     "/cardStats/{cardId}": {
       "schema": { "$ref": "#/entities/CardStats" },
-      "description": "Card analytics counters readable by ownerId and incremented +1 per interaction."
+      "description": "Card analytics counters readable by ownerId or admin and incremented +1 per interaction."
     },
     "/paymentTransactions/{txId}": {
       "schema": { "$ref": "#/entities/PaymentTransaction" },
-      "description": "User payment gateway transactions."
+      "description": "User payment gateway transactions readable/manageable by owner or admin."
     },
     "/nearbyDirectory/{cardId}": {
       "schema": { "$ref": "#/entities/NearbyDirectoryCard" },
@@ -365,7 +383,7 @@
     },
     "/nearbyReports/{reportId}": {
       "schema": { "$ref": "#/entities/NearbyReport" },
-      "description": "Reports submitted by authenticated users with support for undo deletion."
+      "description": "Reports submitted by authenticated users with support for undo deletion and admin moderation."
     }
   }
 }

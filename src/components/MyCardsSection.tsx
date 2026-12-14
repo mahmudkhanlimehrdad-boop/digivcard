@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Pencil } from 'lucide-react';
 import type { BusinessCard, CardStats, UserProfile } from '../types';
 import { resolveTemplateConfig } from '../templates/registry';
 import { canCreateAnotherCard, getPlanConfig } from '../lib/plans';
@@ -29,6 +29,7 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
   userProfile,
   variant = 'section',
   onOpenCard,
+  onEditCard,
   onCreateNew,
   onOpenAuth,
   onOpenPricing,
@@ -214,14 +215,22 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
               staticPreview={Boolean(resolveTemplateConfig(cards[0].templateId).isFlip)}
             />
           </div>
-          <div className="max-w-[420px] mx-auto">
+          <div className="max-w-[420px] mx-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => onOpenCard(cards[0].slug)}
-              className="w-full px-4 py-2.5 min-h-[42px] rounded-xl glass-btn-primary text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2"
+              className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl glass-btn-primary text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <ExternalLink className="w-4 h-4 shrink-0" />
               <span>مشاهده کارت ویزیت</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onEditCard(cards[0].id)}
+              className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl glass-btn text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <Pencil className="w-4 h-4 shrink-0 text-teal-700 dark:text-cyan-300" />
+              <span>ویرایش کارت ویزیت</span>
             </button>
           </div>
         </div>
@@ -260,14 +269,22 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
                     staticPreview={Boolean(tpl.isFlip)}
                   />
                 </div>
-                <div className="max-w-[420px] mx-auto">
+                <div className="max-w-[420px] mx-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => onOpenCard(card.slug)}
-                    className="w-full px-4 py-2.5 min-h-[42px] rounded-xl glass-btn-primary text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl glass-btn-primary text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <ExternalLink className="w-4 h-4 shrink-0" />
                     <span>مشاهده کارت ویزیت</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEditCard(card.id)}
+                    className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl glass-btn text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  >
+                    <Pencil className="w-4 h-4 shrink-0 text-teal-700 dark:text-cyan-300" />
+                    <span>ویرایش کارت ویزیت</span>
                   </button>
                 </div>
               </div>

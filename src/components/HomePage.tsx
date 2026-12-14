@@ -117,13 +117,13 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12 lg:pt-14 lg:pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
           {/* Copy Column (Frosted Optical Glass Panel for effortless contrast over 3D tunnel) */}
-          <div className="lg:col-span-6 p-6 sm:p-8 lg:p-9 rounded-3xl glass-surface flex flex-col justify-between gap-6">
+          <div className="lg:col-span-6 min-w-0 p-5 sm:p-8 lg:p-9 rounded-3xl glass-surface flex flex-col justify-between gap-6">
             <div className="space-y-5">
-              <p className="text-xs sm:text-sm font-extrabold text-teal-900 dark:text-cyan-300">
+              <p className="text-xs sm:text-sm font-extrabold text-teal-900 dark:text-cyan-300 leading-relaxed">
                 کارت ویزیت الکترونیکی ویژه اصناف و کسب‌وکارهای فارسی
               </p>
 
-              <h1 className="text-2xl sm:text-4xl lg:text-[2.65rem] font-black text-slate-950 dark:text-white leading-[1.3] text-balance">
+              <h1 className="text-2xl sm:text-4xl lg:text-[2.65rem] font-black text-slate-950 dark:text-white leading-[1.35] text-balance">
                 کارت ویزیت حرفه‌ای، همیشه در دسترس مشتریان شما
               </h1>
 
@@ -131,23 +131,23 @@ export const HomePage: React.FC<HomePageProps> = ({
                 اطلاعات تماس، شبکه‌های اجتماعی ایرانی و خارجی، لینک مسیریابی نشان و بلد، ساعات کاری و فایل ذخیره مخاطب (vCard) را در یک صفحه سبک و سریع برای موبایل بسازید.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => onStartCreate()}
-                  className="w-full sm:w-auto justify-center px-6 py-3.5 min-h-[48px] rounded-2xl glass-btn-primary text-sm sm:text-base font-extrabold inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto justify-center px-5 sm:px-6 py-3.5 min-h-[48px] rounded-2xl glass-btn-primary text-sm sm:text-base font-extrabold inline-flex items-center gap-2 text-center leading-snug"
                 >
-                  ساخت کارت رایگان
-                  <ArrowLeft className="w-4 h-4" />
+                  <span>ساخت کارت رایگان</span>
+                  <ArrowLeft className="w-4 h-4 shrink-0" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onOpenNearby()}
-                  className="flex-1 sm:flex-initial justify-center px-4 sm:px-5 py-3.5 min-h-[48px] rounded-2xl glass-btn text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto justify-center px-4 sm:px-5 py-3.5 min-h-[48px] rounded-2xl glass-btn text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 text-center leading-snug"
                 >
                   <MapPin className="w-4 h-4 text-teal-700 dark:text-cyan-300 shrink-0" />
-                  جستجوی کارت‌های نزدیک من
+                  <span>جستجوی کارت‌های نزدیک من</span>
                 </button>
 
                 <a
@@ -157,7 +157,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     setTemplatesOpenSignal((c) => c + 1);
                     document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="px-4 sm:px-5 py-3.5 min-h-[48px] rounded-2xl glass-btn text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-bold inline-flex items-center justify-center whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto justify-center px-4 sm:px-5 py-3.5 min-h-[48px] rounded-2xl glass-btn text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-bold inline-flex items-center text-center leading-snug"
                 >
                   مشاهده {TEMPLATE_LIST.length} قالب آماده
                 </a>
@@ -191,7 +191,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           {/* User Created Cards / 3D Showcase Column */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 min-w-0">
             <MyCardsSection
               variant="hero"
               cards={savedCards}

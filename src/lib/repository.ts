@@ -418,19 +418,24 @@ class HybridFirebaseCardRepository implements CardRepository {
 
     let isCreate = true;
     let oldSlug: string | null = null;
+    let effectiveOwnerId = uid;
 
     try {
       const existingSnap = await getDoc(cardRef);
       if (existingSnap.exists()) {
         isCreate = false;
-        oldSlug = String(existingSnap.data().slug || '');
+        const existingData = existingSnap.data();
+        oldSlug = String(existingData.slug || '');
+        if (typeof existingData.ownerId === 'string' && existingData.ownerId) {
+          effectiveOwnerId = existingData.ownerId;
+        }
       }
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, cardPath);
     }
 
     const payload = buildFirestoreCardPayload(
-      uid,
+      effectiveOwnerId,
       { ...syncedCard, slug: cleanSlug },
       isCreate
     );
@@ -467,7 +472,7 @@ class HybridFirebaseCardRepository implements CardRepository {
         await setDoc(slugRef, {
           slug: cleanSlug,
           cardId: syncedCard.id,
-          ownerId: uid,
+          ownerId: effectiveOwnerId,
           createdAt: serverTimestamp(),
         });
       }
@@ -476,18 +481,18 @@ class HybridFirebaseCardRepository implements CardRepository {
     }
 
     // 3. Sync public /nearbyDirectory/{cardId} if opted-in
-    await syncNearbyDirectoryEntry(uid, syncedCard, cleanSlug);
+    await syncNearbyDirectoryEntry(effectiveOwnerId, syncedCard, cleanSlug);
 
     // 4. Ensure analytics document exists for this card (non-blocking)
     try {
-      await ensureCardStatsDoc(syncedCard.id, uid);
+      await ensureCardStatsDoc(syncedCard.id, effectiveOwnerId);
     } catch (statsErr) {
       console.warn('Card stats initialization skipped:', statsErr);
     }
 
     return {
       ...syncedCard,
-      ownerId: uid,
+      ownerId: effectiveOwnerId,
       slug: cleanSlug,
       floatingLocation: Boolean(
         syncedCard.floatingLocation || syncedCard.guild === 'personal'

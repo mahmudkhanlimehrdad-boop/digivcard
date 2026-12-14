@@ -7,6 +7,7 @@ import {
   MapPin,
   Moon,
   PlusCircle,
+  ShieldCheck,
   Sun,
   UserCheck,
 } from 'lucide-react';
@@ -48,15 +49,15 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       <header className="sticky top-0 z-40 glass-header">
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-2 md:gap-6 lg:gap-8">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4 md:gap-6 lg:gap-8">
           {/* Zone 1: Brand logo & wordmark */}
           <a
             href="/"
             onClick={(e) => handleAnchorOrRoute(e, '/')}
             aria-label="DigiVcard - صفحه اصلی"
-            className="inline-flex items-center whitespace-nowrap shrink-0 transition-transform duration-200 hover:scale-[1.02]"
+            className="inline-flex items-center min-w-0 whitespace-nowrap shrink-0 transition-transform duration-200 hover:scale-[1.02]"
           >
-            <DigiVcardLogo size="md" />
+            <DigiVcardLogo size="md" className="origin-right scale-90 sm:scale-100" />
           </a>
 
           {/* Zone 2: Clean single-line navigation links */}
@@ -133,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Zone 3: Theme, Auth & Primary CTA */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onToggleTheme}
@@ -145,15 +146,32 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {userProfile ? (
-              <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="flex items-center gap-1 sm:gap-2">
+                {(userProfile.isAdmin || userProfile.isPendingAdminVerification) && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/admin')}
+                    title="پنل مدیریت سامانه"
+                    className={`px-2 sm:px-3 py-2 min-h-[38px] sm:min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                      currentPath === '/admin'
+                        ? 'glass-segment-active text-teal-800 dark:text-cyan-200'
+                        : 'glass-btn text-teal-800 dark:text-cyan-300'
+                    }`}
+                  >
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">پنل ادمین</span>
+                    <span className="sm:hidden">ادمین</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onNavigate('/pricing')}
                   title={`پلن ${getPlanConfig(userProfile.plan).nameFa}`}
-                  className="px-2.5 sm:px-3.5 py-2 min-h-[38px] sm:min-h-[40px] rounded-xl glass-btn text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  aria-label={userLabel}
+                  className="px-2 sm:px-3.5 py-2 min-h-[38px] sm:min-h-[40px] rounded-xl glass-btn text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <UserCheck className="w-3.5 h-3.5 text-teal-700 dark:text-cyan-300 shrink-0" />
-                  <span className="max-w-[54px] sm:max-w-[84px] lg:max-w-[110px] truncate">{userLabel}</span>
+                  <span className="hidden sm:inline max-w-[84px] lg:max-w-[110px] truncate">{userLabel}</span>
                 </button>
                 <button
                   type="button"
@@ -169,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="px-3 lg:px-4 py-2 min-h-[38px] sm:min-h-[40px] rounded-xl glass-btn text-slate-800 dark:text-slate-100 text-xs font-semibold whitespace-nowrap shrink-0"
+                className="px-2.5 sm:px-3 lg:px-4 py-2 min-h-[38px] sm:min-h-[40px] rounded-xl glass-btn text-slate-800 dark:text-slate-100 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 <span className="hidden lg:inline">ورود / ثبت‌نام</span>
                 <span className="lg:hidden">ورود</span>
@@ -179,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('/create')}
-              className="px-3 sm:px-4 py-2 min-h-[38px] sm:min-h-[40px] rounded-xl glass-btn-primary text-xs lg:text-sm font-bold whitespace-nowrap shrink-0"
+              className="px-2.5 sm:px-4 py-2 min-h-[38px] sm:min-h-[40px] rounded-xl glass-btn-primary text-[11px] sm:text-xs lg:text-sm font-bold whitespace-nowrap shrink-0"
             >
               <span className="hidden lg:inline">ساخت کارت رایگان</span>
               <span className="lg:hidden">ساخت کارت</span>

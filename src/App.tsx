@@ -8,7 +8,11 @@ import type {
   UserProfile,
 } from './types';
 import { auth } from './lib/firebase';
-import { ensureUserProfile, signOutAccount } from './lib/firebaseAuth';
+import {
+  ensureUserProfile,
+  isPasswordUserVerified,
+  signOutAccount,
+} from './lib/firebaseAuth';
 import { haversineDistanceKm } from './lib/geohash';
 import { cardRepository, syncCardFloatingLocation } from './lib/repository';
 import { fetchOwnerCardsStats } from './lib/stats';
@@ -22,6 +26,7 @@ import { PublicCardPage } from './components/PublicCardPage';
 import { PrintReadyPage } from './components/PrintReadyPage';
 import { PricingPage } from './components/PricingPage';
 import { NearbyPage } from './components/NearbyPage';
+import { AdminPage } from './components/AdminPage';
 import { AuthModal } from './components/AuthModal';
 import { TunnelBackground } from './components/TunnelBackground';
 
@@ -107,8 +112,8 @@ export default function App() {
   // Listen for Firebase Auth state before running user-scoped queries
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      if (user) {
+      if (user && isPasswordUserVerified(user)) {
+        setFirebaseUser(user);
         try {
           const profile = await ensureUserProfile(user);
           setUserProfile(profile);
@@ -117,6 +122,7 @@ export default function App() {
           console.error('Profile load error:', err);
         }
       } else {
+        setFirebaseUser(null);
         setUserProfile(null);
         setCardStatsMap({});
       }
@@ -309,7 +315,9 @@ export default function App() {
   };
 
   const handleEditCard = async (cardId: string) => {
-    const found = await cardRepository.getCardById(cardId);
+    const found =
+      (await cardRepository.getCardById(cardId)) ??
+      savedCards.find((c) => c.id === cardId);
     if (!found) return;
     setCreatePrefill({ editingCard: found });
     navigate('/create');
@@ -373,6 +381,7 @@ export default function App() {
   const isWizardRoute = path === '/create' || path.startsWith('/edit');
   const isPricingRoute = path === '/pricing';
   const isNearbyRoute = path === '/nearby';
+  const isAdminRoute = path === '/admin';
 
   return (
     <ErrorBoundary>
@@ -395,7 +404,19 @@ export default function App() {
         />
 
         <div className="flex-1">
-          {isNearbyRoute ? (
+          {isAdminRoute ? (
+            <AdminPage
+              userProfile={userProfile}
+              onOpenAuth={(reason) => openAuthModal(reason)}
+              onProfileUpdated={refreshProfile}
+              onOpenCard={(slug) => navigate(`/c/${encodeURIComponent(slug)}`)}
+              onEditCard={(card) => {
+                setCreatePrefill({ editingCard: card });
+                navigate('/create');
+              }}
+              onBack={() => navigate('/')}
+            />
+          ) : isNearbyRoute ? (
             <NearbyPage
               savedCards={savedCards}
               userProfile={userProfile}
@@ -417,7 +438,7 @@ export default function App() {
               initialGuild={createPrefill.guild}
               initialTemplateId={createPrefill.templateId}
               editingCard={createPrefill.editingCard}
-              userPlan={userProfile?.plan ?? 'free'}
+              userPlan={userProfile?.isAdmin ? 'enterprise' : (userProfile?.plan ?? 'free')}
               savedCardCount={savedCards.length}
               isAuthenticated={Boolean(firebaseUser)}
               onRequireAuth={(reason) => openAuthModal(reason)}
@@ -427,6 +448,11 @@ export default function App() {
               }}
               onOpenCard={(slug) => navigate(`/c/${encodeURIComponent(slug)}`)}
               onOpenPrint={handleOpenPrint}
+              onDelete={async (cardId) => {
+                await handleDeleteCard(cardId);
+                setCreatePrefill({});
+                navigate('/');
+              }}
               onCancel={() => navigate('/')}
             />
           ) : (
@@ -463,6 +489,7 @@ export default function App() {
           isOpen={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           onAuthenticated={async (user) => {
+            setFirebaseUser(user);
             const profile = await ensureUserProfile(user);
             setUserProfile(profile);
             await cardRepository.syncLocalCardsToCloud?.();

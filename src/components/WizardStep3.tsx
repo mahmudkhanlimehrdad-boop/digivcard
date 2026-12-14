@@ -332,19 +332,21 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
 
       {/* Interactive Map Picker + Floating Location + Map Links */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h3 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900 dark:text-white mb-1">
+            <h3 className="flex items-start gap-2 text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mb-1 leading-snug">
               {isFloatingLocation ? (
-                <Radio className="w-4 h-4 text-cyan-600 dark:text-cyan-300 animate-pulse" />
+                <Radio className="w-4 h-4 shrink-0 mt-1 text-cyan-600 dark:text-cyan-300 animate-pulse" />
               ) : (
-                <MapPin className="w-4 h-4 text-teal-700 dark:text-cyan-300" />
+                <MapPin className="w-4 h-4 shrink-0 mt-1 text-teal-700 dark:text-cyan-300" />
               )}
-              {isFloatingLocation
-                ? 'موقعیت مکانی شناور (لحظه‌ای) و لینک مسیریابی خودکار'
-                : 'انتخاب موقعیت مکانی روی نقشه و لینک مسیریابی'}
+              <span className="min-w-0 break-words">
+                {isFloatingLocation
+                  ? 'موقعیت مکانی شناور (لحظه‌ای) و لینک مسیریابی خودکار'
+                  : 'انتخاب موقعیت مکانی روی نقشه و لینک مسیریابی'}
+              </span>
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed break-words">
               {isFloatingLocation
                 ? 'به دلیل انتخاب «شخصی و عمومی» (نداشتن مغازه یا دفتر ثابت)، موقعیت شما به‌صورت شناور دریافت می‌شود و با هر جابجایی، پین نقشه و لینک‌های مسیریابی نشان، بلد و گوگل‌مپ به موقعیت فعلی شما تغییر می‌کنند.'
                 : 'موقعیت کسب‌وکار را روی نقشه مشخص کنید تا در صفحه عمومی نمایش داده شود و مسیریابی خودکار به نشان، بلد و گوگل‌مپ فعال گردد.'}
@@ -359,39 +361,39 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
                   floatingLocation: !isFloatingLocation,
                 })
               }
-              className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`w-full sm:w-auto justify-center px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0 ${
                 isFloatingLocation
                   ? 'glass-tab-active'
                   : 'glass-btn text-slate-700 dark:text-slate-200'
               }`}
             >
-              <Radio className="w-3.5 h-3.5" />
-              {isFloatingLocation ? 'موقعیت شناور فعال' : 'تغییر به موقعیت شناور'}
+              <Radio className="w-3.5 h-3.5 shrink-0" />
+              <span>{isFloatingLocation ? 'موقعیت شناور فعال' : 'تغییر به موقعیت شناور'}</span>
             </button>
           )}
         </div>
 
         {/* Floating Live Location Panel */}
         {isFloatingLocation && (
-          <div className="p-4 rounded-2xl glass-well border border-cyan-400/45 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="p-3.5 sm:p-4 rounded-2xl glass-well border border-cyan-400/45 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                <span className="w-9 h-9 rounded-xl glass-btn-primary flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl glass-btn-primary flex items-center justify-center shrink-0 mt-0.5">
                   <Crosshair className="w-4 h-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug break-words">
                     {floatingGeoActive
                       ? 'ردیابی زنده موقعیت مکانی شناور فعال است'
                       : 'موقعیت مکانی شناور (شخصی و عمومی)'}
                   </p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed break-words">
                     {floatingGeoStatus ||
                       'در حال همگام‌سازی موقعیت فعلی شما با نقشه و لینک‌های مسیریابی...'}
                   </p>
                   {draft.location && (
                     <p
-                      className="text-[11px] font-semibold text-teal-700 dark:text-cyan-300 mt-1 tabular-nums-fa"
+                      className="text-[11px] font-semibold text-teal-700 dark:text-cyan-300 mt-1.5 tabular-nums-fa break-all sm:break-normal"
                       dir="ltr"
                     >
                       {toPersianDigits(draft.location.lat.toFixed(5))},{' '}
@@ -404,10 +406,10 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
               <button
                 type="button"
                 onClick={() => requestFloatingPosition(true)}
-                className="px-3.5 py-2 min-h-[42px] rounded-xl glass-btn-primary text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="w-full sm:w-auto justify-center px-3.5 py-2.5 min-h-[42px] rounded-xl glass-btn-primary text-xs font-bold inline-flex items-center gap-1.5 sm:whitespace-nowrap shrink-0 text-center"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                به‌روزرسانی موقعیت لحظه‌ای
+                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                <span>به‌روزرسانی موقعیت لحظه‌ای</span>
               </button>
             </div>
           </div>
@@ -421,12 +423,12 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
           heightClass="h-64"
         />
 
-        <div className="p-4 rounded-2xl glass-well flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl glass-well flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-800 dark:text-white">
+            <p className="text-xs font-bold text-slate-800 dark:text-white leading-snug break-words">
               نمایش این کارت در صفحه «جستجوی کارت‌های نزدیک من»
             </p>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed break-words">
               تنظیم حریم خصوصی: فقط در صورت داشتن موقعیت مکانی و فعال بودن این گزینه، کارت شما روی نقشه جستجوی اطراف دیده می‌شود.
             </p>
           </div>
@@ -437,7 +439,7 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
                 nearbyVisible: draft.nearbyVisible === false ? true : false,
               })
             }
-            className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+            className={`w-full sm:w-auto justify-center px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               draft.nearbyVisible !== false
                 ? 'glass-btn-primary'
                 : 'glass-btn text-slate-700 dark:text-slate-200'
@@ -445,24 +447,24 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({ draft, onChange }) => 
           >
             {draft.nearbyVisible !== false ? (
               <>
-                <Eye className="w-3.5 h-3.5" />
-                فعال
+                <Eye className="w-3.5 h-3.5 shrink-0" />
+                <span>فعال</span>
               </>
             ) : (
               <>
-                <EyeOff className="w-3.5 h-3.5" />
-                مخفی
+                <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                <span>مخفی</span>
               </>
             )}
           </button>
         </div>
 
         {isFloatingLocation ? (
-          <div className="p-4 rounded-2xl glass-well-sm text-xs text-slate-700 dark:text-slate-200 leading-relaxed space-y-1">
-            <p className="font-bold text-teal-800 dark:text-cyan-300">
+          <div className="p-3.5 sm:p-4 rounded-2xl glass-well-sm text-xs text-slate-700 dark:text-slate-200 leading-relaxed space-y-1">
+            <p className="font-bold text-teal-800 dark:text-cyan-300 break-words">
               لینک‌های مسیریابی هوشمند و شناور فعال هستند
             </p>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
               لینک‌های نشان، بلد و گوگل‌مپ در کارت شما به‌صورت خودکار با آخرین موقعیت مکانی لحظه‌ای شما ساخته می‌شوند و هر بار در جای جدیدی قرار بگیرید، همراه شما به‌روز می‌شوند.
             </p>
           </div>

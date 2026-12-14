@@ -12,6 +12,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'mehrdadmahmodkhanli@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -60,6 +67,54 @@ service cloud.firestore {
       ];
     }
 
+    // 0. Admins RBAC Collection
+    function isValidAdminRecord(data, userId) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'grantedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'displayName', 120)
+        && data.grantedBy is string
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming(), userId)
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'grantedBy',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin()
+        && isValidId(userId)
+        && userId != request.auth.uid;
+    }
+
     // 1. Users Collection (Private PII & Subscription Plan)
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'plan', 'createdAt', 'updatedAt'])
@@ -75,7 +130,7 @@ service cloud.firestore {
         ])
         && data.uid is string
         && data.uid == userId
-        && data.uid == request.auth.uid
+        && isValidId(data.uid)
         && isValidPlan(data.plan)
         && isOptionalString(data, 'displayName', 120)
         && isOptionalString(data, 'email', 160)
@@ -86,17 +141,18 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
-      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || (isAdmin() && request.query.limit <= 100));
       allow create: if isSignedIn()
         && isValidId(userId)
         && request.auth.uid == userId
         && isValidUserProfile(incoming(), userId)
+        && incoming().uid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
         && isValidId(userId)
-        && request.auth.uid == userId
+        && (request.auth.uid == userId || isAdmin())
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
@@ -162,7 +218,7 @@ service cloud.firestore {
         && data.id == cardId
         && isValidId(data.id)
         && data.ownerId is string
-        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
         && isValidSlug(data.slug)
         && isValidGuild(data.guild)
         && data.templateId is string
@@ -202,16 +258,17 @@ service cloud.firestore {
     match /cards/{cardId} {
       // Public visitors can read an individual published card by ID (via /slugs/{slug})
       allow get: if isValidId(cardId);
-      // List queries strictly enforced to the owner's own cards
-      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      // List queries strictly enforced to the owner's own cards, or admin management (bounded)
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || (isAdmin() && request.query.limit <= 100));
       allow create: if isSignedIn()
         && isValidId(cardId)
         && isValidCard(incoming(), cardId)
+        && (incoming().ownerId == request.auth.uid || isAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
         && isValidId(cardId)
-        && existing().ownerId == request.auth.uid
+        && (existing().ownerId == request.auth.uid || isAdmin())
         && isValidCard(incoming(), cardId)
         && incoming().id == existing().id
         && incoming().ownerId == existing().ownerId
@@ -248,7 +305,7 @@ service cloud.firestore {
         ]);
       allow delete: if isSignedIn()
         && isValidId(cardId)
-        && existing().ownerId == request.auth.uid;
+        && (existing().ownerId == request.auth.uid || isAdmin());
     }
 
     // 3. Public Slug Index Collection
@@ -261,24 +318,25 @@ service cloud.firestore {
         && data.cardId is string
         && isValidId(data.cardId)
         && data.ownerId is string
-        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
         && data.createdAt is timestamp;
     }
 
     match /slugs/{slug} {
       // Single-doc lookup for public route /c/{slug} and slug availability check
       allow get: if isValidSlug(slug);
-      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || (isAdmin() && request.query.limit <= 100));
       allow create: if isSignedIn()
         && isValidSlug(slug)
         && isValidSlugDoc(incoming(), slug)
+        && (incoming().ownerId == request.auth.uid || isAdmin())
         && incoming().createdAt == request.time
         && exists(/databases/$(database)/documents/cards/$(incoming().cardId))
-        && get(/databases/$(database)/documents/cards/$(incoming().cardId)).data.ownerId == request.auth.uid;
+        && get(/databases/$(database)/documents/cards/$(incoming().cardId)).data.ownerId == incoming().ownerId;
       allow update: if false;
       allow delete: if isSignedIn()
         && isValidSlug(slug)
-        && existing().ownerId == request.auth.uid;
+        && (existing().ownerId == request.auth.uid || isAdmin());
     }
 
     // 4. Card Analytics & Interaction Counters
@@ -324,12 +382,12 @@ service cloud.firestore {
     }
 
     match /cardStats/{cardId} {
-      allow get: if isSignedIn() && isValidId(cardId) && (resource == null || existing().ownerId == request.auth.uid);
-      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(cardId) && (resource == null || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || (isAdmin() && request.query.limit <= 100));
       allow create: if isSignedIn()
         && isValidId(cardId)
         && isValidCardStats(incoming(), cardId)
-        && incoming().ownerId == request.auth.uid
+        && (incoming().ownerId == request.auth.uid || isAdmin())
         && incoming().totalViews == 0
         && incoming().totalCalls == 0
         && incoming().totalSms == 0
@@ -361,7 +419,7 @@ service cloud.firestore {
         && isCounterStepValid('totalMapClicks');
       allow delete: if isSignedIn()
         && isValidId(cardId)
-        && existing().ownerId == request.auth.uid;
+        && (existing().ownerId == request.auth.uid || isAdmin());
     }
 
     // 5. Payment Transactions
@@ -392,7 +450,7 @@ service cloud.firestore {
         && data.id == txId
         && isValidId(data.id)
         && data.userId is string
-        && data.userId == request.auth.uid
+        && isValidId(data.userId)
         && isValidPlan(data.planId)
         && data.amountToman is int && data.amountToman >= 0 && data.amountToman <= 100000000
         && data.gateway is string && data.gateway.size() >= 1 && data.gateway.size() <= 40
@@ -404,18 +462,21 @@ service cloud.firestore {
     }
 
     match /paymentTransactions/{txId} {
-      allow get: if isSignedIn() && isValidId(txId) && (resource == null || existing().userId == request.auth.uid);
-      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(txId) && (resource == null || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || (isAdmin() && request.query.limit <= 100));
       allow create: if isSignedIn()
         && isValidId(txId)
         && isValidTransaction(incoming(), txId)
+        && incoming().userId == request.auth.uid
         && incoming().status == 'pending'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
         && isValidId(txId)
-        && existing().userId == request.auth.uid
-        && existing().status == 'pending'
+        && (
+          (existing().userId == request.auth.uid && existing().status == 'pending') ||
+          (isAdmin() && existing().status != 'verified')
+        )
         && isValidTransaction(incoming(), txId)
         && incoming().id == existing().id
         && incoming().userId == existing().userId
@@ -479,7 +540,7 @@ service cloud.firestore {
         && data.id == cardId
         && isValidId(data.id)
         && data.ownerId is string
-        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
         && isValidSlug(data.slug)
         && isValidGuild(data.guild)
         && data.templateId is string && data.templateId.size() >= 2 && data.templateId.size() <= 40
@@ -512,20 +573,21 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidId(cardId)
         && isValidNearbyDirectoryCard(incoming(), cardId)
+        && (incoming().ownerId == request.auth.uid || isAdmin())
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
         && isValidId(cardId)
-        && existing().ownerId == request.auth.uid
+        && (existing().ownerId == request.auth.uid || isAdmin())
         && isValidNearbyDirectoryCard(incoming(), cardId)
         && incoming().id == existing().id
         && incoming().ownerId == existing().ownerId
         && incoming().updatedAt == request.time;
       allow delete: if isSignedIn()
         && isValidId(cardId)
-        && existing().ownerId == request.auth.uid;
+        && (existing().ownerId == request.auth.uid || isAdmin());
     }
 
-    // 7. Nearby Card Reports (authenticated reporter can create & undo delete)
+    // 7. Nearby Card Reports (authenticated reporter can create & undo delete; admin can moderate)
     function isValidNearbyReport(data, reportId) {
       return data.keys().hasAll(['id', 'cardId', 'reporterId', 'reason', 'createdAt'])
         && data.keys().hasOnly(['id', 'cardId', 'reporterId', 'reason', 'createdAt'])
@@ -537,8 +599,8 @@ service cloud.firestore {
     }
 
     match /nearbyReports/{reportId} {
-      allow get: if isSignedIn() && isValidId(reportId) && (resource == null || existing().reporterId == request.auth.uid);
-      allow list: if isSignedIn() && existing().reporterId == request.auth.uid && request.query.limit <= 50;
+      allow get: if isSignedIn() && isValidId(reportId) && (resource == null || existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && ((existing().reporterId == request.auth.uid && request.query.limit <= 50) || (isAdmin() && request.query.limit <= 100));
       allow create: if isSignedIn()
         && isValidId(reportId)
         && isValidNearbyReport(incoming(), reportId)
@@ -546,7 +608,7 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isSignedIn()
         && isValidId(reportId)
-        && existing().reporterId == request.auth.uid;
+        && (existing().reporterId == request.auth.uid || isAdmin());
     }
   }
 }

@@ -10,6 +10,7 @@ import {
   Lock,
   Monitor,
   Smartphone,
+  Trash2,
 } from 'lucide-react';
 import type {
   BusinessCard,
@@ -45,6 +46,7 @@ interface WizardPageProps {
   onSaved: (saved: BusinessCard) => void;
   onOpenCard: (slug: string) => void;
   onOpenPrint: (card: BusinessCard) => void;
+  onDelete?: (cardId: string) => Promise<void> | void;
   onCancel: () => void;
 }
 
@@ -98,6 +100,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
   onSaved,
   onOpenCard,
   onOpenPrint,
+  onDelete,
   onCancel,
 }) => {
   const [step, setStep] = useState(1);
@@ -113,6 +116,8 @@ export const WizardPage: React.FC<WizardPageProps> = ({
   const [slugError, setSlugError] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [previewViewport, setPreviewViewport] = useState<'mobile' | 'desktop'>(
     'desktop'
@@ -125,6 +130,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
   useEffect(() => {
     if (editingCard) {
       setDraft(editingCard);
+      setConfirmDelete(false);
     }
   }, [editingCard]);
 
@@ -300,15 +306,74 @@ export const WizardPage: React.FC<WizardPageProps> = ({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowMobilePreview((v) => !v)}
-            className="lg:hidden px-3.5 py-2 min-h-[42px] rounded-xl glass-btn text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5"
-          >
-            {showMobilePreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            {showMobilePreview ? 'بستن پیش‌نمایش' : 'پیش‌نمایش زنده کارت'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {editingCard && onDelete && !confirmDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="px-3.5 py-2 min-h-[42px] rounded-xl glass-btn text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>حذف کارت ویزیت</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowMobilePreview((v) => !v)}
+              className="lg:hidden px-3.5 py-2 min-h-[42px] rounded-xl glass-btn text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5"
+            >
+              {showMobilePreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showMobilePreview ? 'بستن پیش‌نمایش' : 'پیش‌نمایش زنده کارت'}
+            </button>
+          </div>
         </div>
+
+        {editingCard && onDelete && confirmDelete && (
+          <div
+            role="alertdialog"
+            aria-label="تایید حذف کارت ویزیت"
+            className="mb-5 p-3.5 sm:p-4 rounded-2xl glass-well-sm border border-rose-500/35 bg-rose-500/10 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-rose-800 dark:text-rose-200">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              <span>آیا از حذف کامل این کارت ویزیت مطمئن هستید؟ این عملیات قابل بازگشت نیست.</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={async () => {
+                  setIsDeleting(true);
+                  setPublishError(null);
+                  try {
+                    await onDelete(editingCard.id);
+                  } catch (err) {
+                    setPublishError(
+                      err instanceof Error
+                        ? err.message
+                        : 'حذف کارت ویزیت با خطا مواجه شد.'
+                    );
+                    setIsDeleting(false);
+                    setConfirmDelete(false);
+                  }
+                }}
+                className="px-4 py-2 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{isDeleting ? 'در حال حذف...' : 'بله، حذف شود'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setConfirmDelete(false)}
+                className="px-3.5 py-2 min-h-[38px] rounded-xl glass-btn text-slate-800 dark:text-slate-100 text-xs font-bold whitespace-nowrap"
+              >
+                انصراف
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* 4-Step Progress Tabs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -365,7 +430,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
       {/* Main Split: Form + Sticky Live Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Form Area */}
-        <section className="lg:col-span-7 p-4 sm:p-6 md:p-8 rounded-3xl glass-surface">
+        <section className="lg:col-span-7 min-w-0 p-4 sm:p-6 md:p-8 rounded-3xl glass-surface">
           {!isAuthenticated && (
             <div className="mb-6 p-4 rounded-2xl glass-well-sm flex flex-wrap items-center justify-between gap-3 text-xs">
               <span className="text-slate-700 dark:text-slate-200 font-medium">
