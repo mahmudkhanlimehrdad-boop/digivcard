@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Link2,
   Lock,
   Mail,
   MailCheck,
@@ -26,6 +27,7 @@ import {
   signInWithEmail,
   signInWithGoogle,
   signOutAccount,
+  verifyEmailWithActionLinkOrCode,
 } from '../lib/firebaseAuth';
 import { auth } from '../lib/firebase';
 import { DigiVcardLogo } from './DigiVcardLogo';
@@ -53,10 +55,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [awaitingVerificationEmail, setAwaitingVerificationEmail] = useState<string | null>(
     null
   );
+  const [pastedVerifyLink, setPastedVerifyLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateEmailWarning, setDuplicateEmailWarning] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+
+  const completingRef = useRef(false);
+
+  const finalizeVerifiedUser = useCallback(
+    async (verifiedUser: User) => {
+      if (completingRef.current) return;
+      completingRef.current = true;
+      try {
+        if (optionalPhone.trim()) {
+          await ensureUserProfile(verifiedUser, {
+            phoneNumber: normalizeIranPhone(optionalPhone),
+          });
+        }
+        setAwaitingVerificationEmail(null);
+        setPastedVerifyLink('');
+        onAuthenticated(verifiedUser);
+        onClose();
+      } finally {
+        completingRef.current = false;
+      }
+    },
+    [optionalPhone, onAuthenticated, onClose]
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -72,6 +98,46 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setShowPassword(false);
     }
   }, [isOpen]);
+
+  // Automatically poll/re-check verification when tab regains focus or every 4s while waiting
+  useEffect(() => {
+    if (!isOpen || !awaitingVerificationEmail) return;
+
+    let cancelled = false;
+    const checkSilently = async () => {
+      if (cancelled || completingRef.current || !auth.currentUser) return;
+      try {
+        const refreshed = await refreshAuthenticatedUser();
+        if (!cancelled && refreshed && isPasswordUserVerified(refreshed)) {
+          await finalizeVerifiedUser(refreshed);
+        }
+      } catch {
+        // Ignore silent polling errors
+      }
+    };
+
+    const handleFocus = () => {
+      void checkSilently();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void checkSilently();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const intervalId = window.setInterval(() => {
+      void checkSilently();
+    }, 4000);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, [isOpen, awaitingVerificationEmail, finalizeVerifiedUser]);
 
   if (!isOpen) return null;
 
@@ -98,7 +164,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
         setAwaitingVerificationEmail(user.email || email.trim());
         setInfo(
-          'لینک تایید به ایمیل شما ارسال شد. لطفاً پس از کلیک روی لینک داخل ایمیل، دکمه «تایید کردم، تکمیل ثبت‌نام» را بزنید.'
+          'لینک تایید به ایمیل شما ارسال شد. پس از کلیک روی لینک داخل ایمیل، یا به‌صورت خودکار وارد می‌شوید یا می‌توانید لینک را در کادر پایین وارد کنید.'
         );
         return;
       }
@@ -128,20 +194,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const refreshed = await refreshAuthenticatedUser();
       if (!refreshed || !isPasswordUserVerified(refreshed)) {
         setError(
-          'ایمیل شما هنوز تایید نشده است. لطفاً وارد ایمیلتان شوید و روی لینک تایید کلیک کنید، سپس دوباره امتحان کنید.'
+          'ایمیل شما هنوز تایید نشده است. اگر روی لینک کلیک کرده‌اید اما صفحه‌ای باز نشده، آدرس لینک داخل ایمیل را در کادر پایین جای‌گذاری کرده و دکمه «اعمال تایید لینک» را بزنید.'
         );
         return;
       }
 
-      if (optionalPhone.trim()) {
-        await ensureUserProfile(refreshed, {
-          phoneNumber: normalizeIranPhone(optionalPhone),
-        });
-      }
+      await finalizeVerifiedUser(refreshed);
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
+  const handleVerifyPastedLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pastedVerifyLink.trim()) {
+      setError('لطفاً لینک تایید داخل ایمیل را در کادر وارد کنید.');
+      return;
+    }
+    setError(null);
+    setInfo(null);
+    setBusy(true);
+    try {
+      const refreshed = await verifyEmailWithActionLinkOrCode(pastedVerifyLink);
+      if (refreshed && isPasswordUserVerified(refreshed)) {
+        await finalizeVerifiedUser(refreshed);
+        return;
+      }
+      setInfo('ایمیل با موفقیت تایید شد. لطفاً با ایمیل و رمز عبور وارد شوید.');
       setAwaitingVerificationEmail(null);
-      onAuthenticated(refreshed);
-      onClose();
+      setEmailMode('login');
     } catch (err) {
       setError(mapFirebaseAuthError(err));
     } finally {
@@ -173,6 +256,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       // Ignore sign-out errors
     } finally {
       setAwaitingVerificationEmail(null);
+      setPastedVerifyLink('');
       setBusy(false);
     }
   };
@@ -262,8 +346,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 {awaitingVerificationEmail}
               </p>
               <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed">
-                لطفاً صندوق ورودی (و پوشه Spam) ایمیل خود را باز کنید، روی لینک
-                تایید کلیک نمایید و سپس دکمه زیر را بزنید تا ثبت‌نام کامل شود.
+                روی لینک داخل ایمیل (در Inbox یا Spam) کلیک کنید؛ این پنجره به‌صورت
+                خودکار وضعیت تایید را بررسی می‌کند و بلافاصله ثبت‌نام را کامل می‌کند.
               </p>
             </div>
 
@@ -315,6 +399,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* Direct Link / Code Verification Fallback */}
+            <form
+              onSubmit={handleVerifyPastedLink}
+              className="glass-well-sm p-3.5 rounded-2xl space-y-2.5"
+            >
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-200">
+                اگر با کلیک روی لینک ایمیل تغییری ندیدید، لینک داخل ایمیل را اینجا جای‌گذاری کنید:
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={pastedVerifyLink}
+                  onChange={(e) => setPastedVerifyLink(e.target.value)}
+                  placeholder="https://...firebaseapp.com/__/auth/action?..."
+                  className="glass-input flex-1 min-w-0 px-3 py-2 min-h-[40px] rounded-xl text-left text-xs text-slate-900 dark:text-zinc-100"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !pastedVerifyLink.trim()}
+                  className="glass-btn px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-teal-800 dark:text-cyan-200 inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  اعمال تایید لینک
+                </button>
+              </div>
+            </form>
           </div>
         ) : (
           <>

@@ -12,6 +12,7 @@ import {
   ensureUserProfile,
   isPasswordUserVerified,
   signOutAccount,
+  verifyEmailWithActionLinkOrCode,
 } from './lib/firebaseAuth';
 import { haversineDistanceKm } from './lib/geohash';
 import { cardRepository, syncCardFloatingLocation } from './lib/repository';
@@ -107,6 +108,33 @@ export default function App() {
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, []);
+
+  // Apply Firebase verifyEmail oobCode directly if present in URL
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'verifyEmail' && params.get('oobCode')) {
+      const currentHref = window.location.href;
+      window.history.replaceState({}, '', '/');
+      setPath('/');
+      void verifyEmailWithActionLinkOrCode(currentHref)
+        .then(async (verifiedUser) => {
+          if (verifiedUser && isPasswordUserVerified(verifiedUser)) {
+            setFirebaseUser(verifiedUser);
+            const profile = await ensureUserProfile(verifiedUser);
+            setUserProfile(profile);
+            await cardRepository.syncLocalCardsToCloud?.();
+          } else {
+            setAuthReason('ایمیل شما با موفقیت تایید شد! اکنون با ایمیل و رمز عبور وارد شوید.');
+            setAuthModalOpen(true);
+          }
+        })
+        .catch(() => {
+          setAuthReason('برای تکمیل تایید ایمیل یا ورود، اطلاعات حساب خود را وارد کنید.');
+          setAuthModalOpen(true);
+        });
+    }
   }, []);
 
   // Listen for Firebase Auth state before running user-scoped queries

@@ -1,4 +1,5 @@
 import {
+  applyActionCode,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   sendEmailVerification,
@@ -68,6 +69,9 @@ export function mapFirebaseAuthError(err: unknown): string {
       return 'این روش ورود هنوز در Firebase Console -> Authentication -> Sign-in method فعال نشده است.';
     case 'auth/unauthorized-domain':
       return 'دامنه فعلی در بخش Authorized domains کنسول Firebase ثبت نشده است.';
+    case 'auth/expired-action-code':
+    case 'auth/invalid-action-code':
+      return 'این لینک یا کد تایید منقضی شده یا قبلاً استفاده شده است. اگر قبلاً لینک را باز کرده‌اید، دکمه «تایید کردم» را بزنید یا لینک جدید دریافت کنید.';
     case 'auth/popup-closed-by-user':
       return 'پنجره ورود بسته شد.';
     default:
@@ -119,6 +123,58 @@ export async function refreshAuthenticatedUser(): Promise<User | null> {
   await auth.currentUser.reload();
   await auth.currentUser.getIdToken(true);
   return auth.currentUser;
+}
+
+export function extractOobCode(rawInput: string): string | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+
+  try {
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      const parsed = new URL(trimmed);
+      const code = parsed.searchParams.get('oobCode');
+      if (code) return code;
+    }
+  } catch {
+    // Fall back to regex extraction below
+  }
+
+  const match = trimmed.match(/[?&]oobCode=([^&\s]+)/i);
+  if (match?.[1]) {
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      return match[1];
+    }
+  }
+
+  if (!trimmed.includes(' ') && trimmed.length >= 16) {
+    return trimmed;
+  }
+
+  return null;
+}
+
+export async function verifyEmailWithActionLinkOrCode(
+  linkOrCode: string
+): Promise<User | null> {
+  const oobCode = extractOobCode(linkOrCode);
+  if (!oobCode) {
+    throw new Error('لینک یا کد تایید واردشده معتبر نیست.');
+  }
+
+  try {
+    await applyActionCode(auth, oobCode);
+  } catch (err) {
+    // If code was already consumed by the Firebase page, check if current user is now verified
+    const refreshedAfterFail = await refreshAuthenticatedUser();
+    if (refreshedAfterFail && isPasswordUserVerified(refreshedAfterFail)) {
+      return refreshedAfterFail;
+    }
+    throw err;
+  }
+
+  return refreshAuthenticatedUser();
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {
