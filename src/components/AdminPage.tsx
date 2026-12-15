@@ -292,10 +292,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   const filteredUsers = users.filter((u) => {
     if (userPlanFilter === 'admin' && !u.isAdmin) return false;
+    if (userPlanFilter === 'free' && u.plan !== 'free') return false;
     if (
-      userPlanFilter !== 'all' &&
-      userPlanFilter !== 'admin' &&
-      u.plan !== userPlanFilter
+      userPlanFilter === 'pro' &&
+      u.plan !== 'pro' &&
+      u.plan !== 'enterprise'
     ) {
       return false;
     }
@@ -580,7 +581,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <option value="all">همه کاربران</option>
               <option value="free">پلن رایگان</option>
               <option value="pro">پلن حرفه‌ای</option>
-              <option value="enterprise">پلن سازمانی</option>
               <option value="admin">فقط مدیران</option>
             </select>
           </div>
@@ -627,7 +627,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <select
-                        value={u.plan}
+                        value={getPlanConfig(u.plan).id}
                         disabled={busyKey === `plan-${u.uid}`}
                         onChange={(e) =>
                           void handlePlanChange(u.uid, e.target.value as PlanId)

@@ -310,7 +310,7 @@ export async function updateUserSubscriptionPlan(
 ): Promise<void> {
   const path = `users/${uid}`;
   try {
-    const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
     await updateDoc(doc(db, 'users', uid), {
       plan: planId,
       planExpiresAt: planId === 'free' ? '' : expires,

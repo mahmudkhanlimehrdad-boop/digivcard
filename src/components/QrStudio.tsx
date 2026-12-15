@@ -240,7 +240,7 @@ export const QrStudio: React.FC<QrStudioProps> = ({
                 type="button"
                 disabled={downloading !== null || !plan.allowQrLogoAndSvg}
                 onClick={() => handleDownload('svg')}
-                title={!plan.allowQrLogoAndSvg ? 'خروجی SVG ویژه پلن حرفه‌ای و سازمانی است' : undefined}
+                title={!plan.allowQrLogoAndSvg ? 'خروجی SVG ویژه پلن حرفه‌ای است' : undefined}
                 className="px-3 py-2.5 min-h-[42px] rounded-xl glass-btn text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />

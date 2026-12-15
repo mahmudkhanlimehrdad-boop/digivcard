@@ -4,8 +4,9 @@ export interface PlanDefinition {
   id: PlanId;
   nameFa: string;
   taglineFa: string;
-  priceMonthlyToman: number;
+  priceToman: number;
   priceLabelFa: string;
+  billingPeriodFa?: string;
   maxCards: number | null; // null = unlimited
   allowAllTemplates: boolean;
   freeTemplateIds: TemplateId[];
@@ -30,12 +31,12 @@ export const FREE_TEMPLATE_IDS: TemplateId[] = [
   'arch',
 ];
 
-export const PLANS: Record<PlanId, PlanDefinition> = {
+export const PLANS: Record<'free' | 'pro', PlanDefinition> = {
   free: {
     id: 'free',
     nameFa: 'رایگان',
     taglineFa: 'شروع سریع برای کسب‌وکارهای فردی و فریلنسرها',
-    priceMonthlyToman: 0,
+    priceToman: 0,
     priceLabelFa: '۰ تومان',
     maxCards: 1,
     allowAllTemplates: false,
@@ -55,10 +56,11 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   pro: {
     id: 'pro',
     nameFa: 'حرفه‌ای',
-    taglineFa: 'مناسب پزشکان، وکلا، سالن‌ها، رستوران‌ها و فروشگاه‌ها',
-    priceMonthlyToman: 149000,
-    priceLabelFa: '۱۴۹,۰۰۰ تومان',
-    maxCards: 5,
+    taglineFa: 'دسترسی کامل به تمام امکانات برای پزشکان، کسب‌وکارها، تیم‌ها و برندها',
+    priceToman: 500000,
+    priceLabelFa: '۵۰۰,۰۰۰ تومان',
+    billingPeriodFa: 'سالانه',
+    maxCards: null,
     allowAllTemplates: true,
     freeTemplateIds: FREE_TEMPLATE_IDS,
     allowQrLogoAndSvg: true,
@@ -66,46 +68,22 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     allowDetailedStats: true,
     highlighted: true,
     featuresFa: [
-      'ساخت تا ۵ کارت ویزیت فعال هم‌زمان',
+      'ساخت کارت ویزیت نامحدود بدون محدودیت تعداد',
       'دسترسی نامحدود به هر ۲۸ قالب (سه‌بعدی، چرخان، هولوگرام، پیکسلی)',
       'QR اختصاصی با لوگوی وسط، گرادیان، «رنگ از لوگو» و خروجی SVG',
-      'صفحه آماده چاپ (کارت ۹×۵، استند A6، استیکر مربعی)',
+      'صفحه آماده چاپ (کارت ۹×۵، استند A6، استیکر مربعی) و خروجی چاپ و دیجیتال',
       'آمار کامل تعاملات (تماس، پیامک، مسیریابی، ذخیره مخاطب، اشتراک)',
+      'موقعیت مکانی زنده (شناور) و پشتیبانی اولویت‌دار',
     ],
-    limitsSummaryFa: 'تا ۵ کارت · تمام ۲۸ قالب · چاپ و آمار کامل',
-  },
-  enterprise: {
-    id: 'enterprise',
-    nameFa: 'سازمانی',
-    taglineFa: 'ویژه کلینیک‌ها، هلدینگ‌ها، تیم‌های فروش و کسب‌وکارهای چندشعبه',
-    priceMonthlyToman: 390000,
-    priceLabelFa: '۳۹۰,۰۰۰ تومان',
-    maxCards: null,
-    allowAllTemplates: true,
-    freeTemplateIds: FREE_TEMPLATE_IDS,
-    allowQrLogoAndSvg: true,
-    allowPrintReady: true,
-    allowDetailedStats: true,
-    featuresFa: [
-      'ساخت کارت ویزیت نامحدود برای تمام پرسنل و شعب',
-      'دسترسی کامل به هر ۲۸ قالب اختصاصی و امکانات سفارشی‌سازی',
-      'خروجی چاپ افست و دیجیتال (PNG / SVG / PDF چاپی)',
-      'گزارش‌گیری و آمار کامل روی تمام کارت‌های سازمان',
-      'پشتیبانی اختصاصی و اتصال اولویت‌دار به درگاه پرداخت',
-    ],
-    limitsSummaryFa: 'کارت نامحدود · تمام امکانات سازمانی',
+    limitsSummaryFa: 'کارت نامحدود · تمام ۲۸ قالب و همه امکانات',
   },
 };
 
-export const PLAN_LIST: PlanDefinition[] = [
-  PLANS.free,
-  PLANS.pro,
-  PLANS.enterprise,
-];
+export const PLAN_LIST: PlanDefinition[] = [PLANS.free, PLANS.pro];
 
 export function getPlanConfig(planId?: PlanId): PlanDefinition {
-  if (planId && planId in PLANS) {
-    return PLANS[planId];
+  if (planId === 'pro' || planId === 'enterprise') {
+    return PLANS.pro;
   }
   return PLANS.free;
 }

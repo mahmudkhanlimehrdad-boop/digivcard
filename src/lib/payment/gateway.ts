@@ -164,7 +164,7 @@ export async function checkoutPlanWithGateway(
   const plan = getPlanConfig(planId);
 
   // Free plan switch requires no monetary transaction
-  if (plan.priceMonthlyToman === 0) {
+  if (plan.priceToman === 0) {
     await updateUserSubscriptionPlan(userId, 'free');
     return { success: true };
   }
@@ -178,7 +178,7 @@ export async function checkoutPlanWithGateway(
       id: txId,
       userId,
       planId,
-      amountToman: plan.priceMonthlyToman,
+      amountToman: plan.priceToman,
       gateway: activePaymentGateway.id,
       status: 'pending',
       createdAt: serverTimestamp(),
@@ -197,7 +197,7 @@ export async function checkoutPlanWithGateway(
     orderId: txId,
     userId,
     planId,
-    amountToman: plan.priceMonthlyToman,
+    amountToman: plan.priceToman,
     description: `ارتقای حساب DigiVcard به پلن ${plan.nameFa}`,
     callbackUrl,
     email: contact?.email,
@@ -239,7 +239,7 @@ export async function checkoutPlanWithGateway(
   // Sandbox verifies immediately via the same PaymentGateway interface
   const verify = await activePaymentGateway.verifyPayment({
     authority: init.authority,
-    amountToman: plan.priceMonthlyToman,
+    amountToman: plan.priceToman,
     statusParam: 'OK',
   });
 

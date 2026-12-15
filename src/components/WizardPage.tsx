@@ -235,7 +235,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
 
     if (templateBlocked) {
       setPublishError(
-        `قالب «${resolveTemplateConfig(draft.templateId).nameFa}» ویژه پلن حرفه‌ای و سازمانی است. می‌توانید به گام ۱ برگردید و قالب رایگان انتخاب کنید یا پلن خود را ارتقا دهید.`
+        `قالب «${resolveTemplateConfig(draft.templateId).nameFa}» ویژه پلن حرفه‌ای است. می‌توانید به گام ۱ برگردید و قالب رایگان انتخاب کنید یا پلن خود را ارتقا دهید.`
       );
       return;
     }
@@ -296,8 +296,8 @@ export const WizardPage: React.FC<WizardPageProps> = ({
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       {/* Stepper Header */}
       <div className="mb-8 p-4 sm:p-6 rounded-3xl glass-surface">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+          <div className="text-center lg:text-right">
             <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
               {editingCard ? 'ویرایش کارت ویزیت' : 'ساخت کارت ویزیت الکترونیکی'}
             </h1>
@@ -306,12 +306,18 @@ export const WizardPage: React.FC<WizardPageProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={`w-full lg:w-auto gap-2 ${
+              editingCard && onDelete && !confirmDelete
+                ? 'grid grid-cols-2 lg:flex lg:items-center'
+                : 'flex justify-center lg:justify-end'
+            }`}
+          >
             {editingCard && onDelete && !confirmDelete && (
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="px-3.5 py-2 min-h-[42px] rounded-xl glass-btn text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="w-full lg:w-auto px-3 sm:px-3.5 py-2.5 min-h-[42px] rounded-xl glass-btn text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <Trash2 className="w-4 h-4 shrink-0" />
                 <span>حذف کارت ویزیت</span>
@@ -321,10 +327,16 @@ export const WizardPage: React.FC<WizardPageProps> = ({
             <button
               type="button"
               onClick={() => setShowMobilePreview((v) => !v)}
-              className="lg:hidden px-3.5 py-2 min-h-[42px] rounded-xl glass-btn text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5"
+              className={`lg:hidden ${
+                editingCard && onDelete && !confirmDelete ? 'w-full lg:w-auto' : 'w-full sm:w-auto'
+              } px-3 sm:px-3.5 py-2.5 min-h-[42px] rounded-xl glass-btn text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-1.5 whitespace-nowrap`}
             >
-              {showMobilePreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              {showMobilePreview ? 'بستن پیش‌نمایش' : 'پیش‌نمایش زنده کارت'}
+              {showMobilePreview ? (
+                <EyeOff className="w-4 h-4 shrink-0" />
+              ) : (
+                <Eye className="w-4 h-4 shrink-0" />
+              )}
+              <span>{showMobilePreview ? 'بستن پیش‌نمایش' : 'پیش‌نمایش زنده کارت'}</span>
             </button>
           </div>
         </div>
@@ -339,7 +351,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>آیا از حذف کامل این کارت ویزیت مطمئن هستید؟ این عملیات قابل بازگشت نیست.</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
               <button
                 type="button"
                 disabled={isDeleting}
@@ -358,7 +370,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
                     setConfirmDelete(false);
                   }
                 }}
-                className="px-4 py-2 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="flex-1 sm:flex-initial px-4 py-2 min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 <span>{isDeleting ? 'در حال حذف...' : 'بله، حذف شود'}</span>
@@ -367,7 +379,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setConfirmDelete(false)}
-                className="px-3.5 py-2 min-h-[38px] rounded-xl glass-btn text-slate-800 dark:text-slate-100 text-xs font-bold whitespace-nowrap"
+                className="flex-1 sm:flex-initial px-3.5 py-2 min-h-[38px] rounded-xl glass-btn text-slate-800 dark:text-slate-100 text-xs font-bold whitespace-nowrap"
               >
                 انصراف
               </button>
@@ -376,7 +388,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
         )}
 
         {/* 4-Step Progress Tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           {STEPS.map((item) => {
             const isActive = step === item.id;
             const isCompleted = step > item.id;
@@ -389,7 +401,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
                     setStep(item.id);
                   }
                 }}
-                className={`px-3.5 py-3 rounded-2xl text-right flex items-center gap-2.5 transition-all ${
+                className={`px-2.5 sm:px-3.5 py-2.5 sm:py-3 rounded-2xl text-right flex items-center gap-2 sm:gap-2.5 min-w-0 transition-all ${
                   isActive
                     ? 'glass-tab-active'
                     : isCompleted
@@ -398,7 +410,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
                 }`}
               >
                 <span
-                  className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full text-[11px] sm:text-xs font-bold flex items-center justify-center shrink-0 ${
                     isActive
                       ? 'bg-white/25 text-white'
                       : isCompleted
@@ -408,7 +420,9 @@ export const WizardPage: React.FC<WizardPageProps> = ({
                 >
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : item.id}
                 </span>
-                <span className="text-xs font-bold truncate">{item.title}</span>
+                <span className="text-[11px] sm:text-xs font-bold leading-snug break-words">
+                  {item.title}
+                </span>
               </button>
             );
           })}
@@ -509,7 +523,7 @@ export const WizardPage: React.FC<WizardPageProps> = ({
                   {publishError ||
                     (quotaReached
                       ? `در پلن ${planConfig.nameFa} امکان ساخت بیش از ${planConfig.maxCards} کارت فعال وجود ندارد.`
-                      : `قالب «${activeTemplate.nameFa}» مخصوص پلن حرفه‌ای و سازمانی است. پیش‌نمایش آن را می‌توانید ببینید و برای انتشار، پلن را ارتقا دهید یا قالب رایگان برگزینید.`)}
+                      : `قالب «${activeTemplate.nameFa}» مخصوص پلن حرفه‌ای است. پیش‌نمایش آن را می‌توانید ببینید و برای انتشار، پلن را ارتقا دهید یا قالب رایگان برگزینید.`)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

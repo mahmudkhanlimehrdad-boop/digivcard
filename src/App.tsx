@@ -466,7 +466,7 @@ export default function App() {
               initialGuild={createPrefill.guild}
               initialTemplateId={createPrefill.templateId}
               editingCard={createPrefill.editingCard}
-              userPlan={userProfile?.isAdmin ? 'enterprise' : (userProfile?.plan ?? 'free')}
+              userPlan={userProfile?.isAdmin ? 'pro' : (userProfile?.plan ?? 'free')}
               savedCardCount={savedCards.length}
               isAuthenticated={Boolean(firebaseUser)}
               onRequireAuth={(reason) => openAuthModal(reason)}

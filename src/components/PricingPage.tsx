@@ -31,7 +31,10 @@ export const PricingPage: React.FC<PricingPageProps> = ({
   const [receiptMsg, setReceiptMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const currentPlanId: PlanId = userProfile?.plan ?? 'free';
+  const currentPlanId: 'free' | 'pro' =
+    userProfile?.plan === 'pro' || userProfile?.plan === 'enterprise'
+      ? 'pro'
+      : 'free';
 
   const handleSelectPlan = async (planId: PlanId) => {
     setErrorMsg(null);
@@ -129,8 +132,8 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         </div>
       )}
 
-      {/* Three Plans Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+      {/* Two Plans Grid (Free & Pro) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto gap-6 items-stretch">
         {PLAN_LIST.map((plan) => {
           const isCurrent = userProfile && currentPlanId === plan.id;
           const isBusy = processingPlan === plan.id;
@@ -174,7 +177,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                     <span className="text-3xl font-black tabular-nums-fa">
                       {plan.priceLabelFa}
                     </span>
-                    {plan.priceMonthlyToman > 0 && (
+                    {plan.priceToman > 0 && plan.billingPeriodFa && (
                       <span
                         className={`text-xs ${
                           plan.highlighted
@@ -182,7 +185,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                             : 'text-slate-600 dark:text-zinc-400'
                         }`}
                       >
-                        / ماهانه
+                        / {plan.billingPeriodFa}
                       </span>
                     )}
                   </div>
@@ -247,7 +250,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                   ? 'پلن فعال فعلی شما'
                   : !userProfile
                   ? 'ورود و انتخاب پلن'
-                  : plan.priceMonthlyToman === 0
+                  : plan.priceToman === 0
                   ? 'تغییر به پلن رایگان'
                   : `پرداخت و ارتقا به ${plan.nameFa}`}
               </button>
