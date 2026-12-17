@@ -124,7 +124,7 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
           <div className="space-y-4">
             {/* Switcher for interactive 3D hero showcase */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl glass-well-sm">
+              <div className="w-full sm:w-auto max-w-full flex sm:inline-flex flex-wrap items-center justify-center sm:justify-start gap-1 p-1 rounded-xl glass-well-sm">
                 {HERO_SAMPLE_INDICES.map((seedIdx, idx) => {
                   const seed = DEMO_SHOWCASE_CARDS[seedIdx];
                   const tplName = resolveTemplateConfig(seed.templateId).nameFa;
@@ -134,7 +134,7 @@ export const MyCardsSection: React.FC<MyCardsSectionProps> = ({
                       key={seed.id}
                       type="button"
                       onClick={() => setHeroDemoIdx(idx)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all ${
+                      className={`flex-1 sm:flex-none min-w-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-center leading-snug sm:whitespace-nowrap transition-all ${
                         active
                           ? 'glass-segment-active text-teal-700 dark:text-cyan-300'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'

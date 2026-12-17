@@ -46,7 +46,7 @@ const LAYERS = {
 const BG_COLOR = '#0a0524';
 const FLAME_COLOR = '#2bf0ff';
 const FLAME_COLOR_2 = '#7a3cff';
-const FLAME_AMT = 1.7;
+const FLAME_AMT = 1.15;
 
 const ATMO_COLOR = '#8fe6ff';
 const ATMO_COUNT = 340;
@@ -56,9 +56,9 @@ const ATMO_SPEED = 0.1;
 const COLOR_LOW = '#180a3a';
 const COLOR_HIGH = '#078089';
 
-const LOOK_OPACITY = 0.48;
+const LOOK_OPACITY = 0.38;
 const LOOK_POINT_SIZE = 5;
-const LOOK_BRIGHTNESS = 0.4;
+const LOOK_BRIGHTNESS = 0.32;
 
 const MOTION_SWIRL = 0.39;
 const MOTION_SPIN = 0.065;
@@ -179,7 +179,7 @@ void main(){
 const ATMO_FRAG = /* glsl */ `
 uniform vec3 uColor; varying float vA;
 void main(){ vec2 p = gl_PointCoord - 0.5; float l = length(p); if (l > 0.5) discard;
-  float tex = smoothstep(0.5, 0.0, l); gl_FragColor = vec4(uColor * tex, tex * vA * 0.6); }
+  float tex = smoothstep(0.5, 0.0, l); gl_FragColor = vec4(uColor * tex, tex * vA * 0.45); }
 `;
 
 const FINAL_PASS_VERT = /* glsl */ `
@@ -308,7 +308,7 @@ export const TunnelBackground: React.FC = () => {
     torusComposer.addPass(renderScene);
     torusComposer.addPass(new ShaderPass(GammaCorrectionShader));
     torusComposer.addPass(
-      new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.22, 0.2, 0)
+      new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.16, 0.2, 0)
     );
     torusComposer.addPass(new ShaderPass(CopyShader));
 
@@ -318,7 +318,7 @@ export const TunnelBackground: React.FC = () => {
     bloomComposer.setSize(w0, h0);
     bloomComposer.addPass(renderScene);
     bloomComposer.addPass(
-      new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.7, 0.6, 0)
+      new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.48, 0.6, 0)
     );
     bloomComposer.addPass(new ShaderPass(GammaCorrectionShader));
 
@@ -719,7 +719,7 @@ export const TunnelBackground: React.FC = () => {
       ref={canvasRef}
       id="scene"
       aria-hidden="true"
-      className="no-print fixed inset-0 w-full h-full block pointer-events-none z-0"
+      className="no-print fixed inset-0 w-full h-full block pointer-events-none z-0 opacity-85"
     />
   );
 };
