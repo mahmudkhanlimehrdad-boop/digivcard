@@ -9,6 +9,7 @@ import type {
 } from './types';
 import { auth } from './lib/firebase';
 import {
+  BOOTSTRAP_ADMIN_EMAIL,
   ensureUserProfile,
   isPasswordUserVerified,
   signOutAccount,
@@ -55,6 +56,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authReason, setAuthReason] = useState<string | undefined>(undefined);
+  const [pendingAdminEmail, setPendingAdminEmail] = useState<string | null>(null);
 
   // Sync dark class on <html>
   useEffect(() => {
@@ -141,6 +143,7 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user && isPasswordUserVerified(user)) {
+        setPendingAdminEmail(null);
         setFirebaseUser(user);
         try {
           const profile = await ensureUserProfile(user);
@@ -153,6 +156,12 @@ export default function App() {
         setFirebaseUser(null);
         setUserProfile(null);
         setCardStatsMap({});
+        const emailLower = (user?.email || '').trim().toLowerCase();
+        if (user && emailLower === BOOTSTRAP_ADMIN_EMAIL) {
+          setPendingAdminEmail(user.email || BOOTSTRAP_ADMIN_EMAIL);
+        } else {
+          setPendingAdminEmail(null);
+        }
       }
       setAuthReady(true);
     });
@@ -435,7 +444,19 @@ export default function App() {
           {isAdminRoute ? (
             <AdminPage
               userProfile={userProfile}
-              onOpenAuth={(reason) => openAuthModal(reason)}
+              pendingAdminEmail={pendingAdminEmail}
+              onAdminAuthenticated={async (user) => {
+                setPendingAdminEmail(null);
+                setFirebaseUser(user);
+                const profile = await ensureUserProfile(user);
+                setUserProfile(profile);
+                await cardRepository.syncLocalCardsToCloud?.();
+                await refreshCards();
+              }}
+              onAdminPendingVerification={(email) => {
+                setPendingAdminEmail(email);
+              }}
+              onSignOut={handleSignOut}
               onProfileUpdated={refreshProfile}
               onOpenCard={(slug) => navigate(`/c/${encodeURIComponent(slug)}`)}
               onEditCard={(card) => {

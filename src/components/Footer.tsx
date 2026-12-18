@@ -57,6 +57,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           >
             نمونه صفحه عمومی
           </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('/admin')}
+            className="px-3.5 py-2 rounded-xl glass-btn text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-cyan-300 font-semibold whitespace-nowrap"
+          >
+            پنل مدیریت
+          </button>
         </div>
       </div>
     </footer>

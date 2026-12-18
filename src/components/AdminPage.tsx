@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,6 +11,10 @@ import {
   EyeOff,
   Flag,
   LayoutGrid,
+  Link2,
+  Lock,
+  LogOut,
+  Mail,
   MailCheck,
   RefreshCw,
   Search,
@@ -39,15 +44,24 @@ import {
 } from '../lib/admin';
 import {
   BOOTSTRAP_ADMIN_EMAIL,
+  isPasswordUserVerified,
+  mapFirebaseAuthError,
+  refreshAuthenticatedUser,
   reloadCurrentUserProfile,
   resendCurrentUserVerification,
+  sendPasswordReset,
+  signInWithEmail,
+  verifyEmailWithActionLinkOrCode,
 } from '../lib/firebaseAuth';
 import { getPlanConfig, PLAN_LIST } from '../lib/plans';
 import { GUILD_PRESETS } from '../templates/registry';
 
 interface AdminPageProps {
   userProfile: UserProfile | null;
-  onOpenAuth: (reason?: string) => void;
+  pendingAdminEmail?: string | null;
+  onAdminAuthenticated: (user: User) => Promise<void> | void;
+  onAdminPendingVerification: (email: string) => void;
+  onSignOut: () => Promise<void> | void;
   onProfileUpdated: () => Promise<void> | void;
   onOpenCard: (slug: string) => void;
   onEditCard: (card: BusinessCard) => void;
@@ -78,7 +92,10 @@ function formatFaDate(iso?: string): string {
 
 export const AdminPage: React.FC<AdminPageProps> = ({
   userProfile,
-  onOpenAuth,
+  pendingAdminEmail,
+  onAdminAuthenticated,
+  onAdminPendingVerification,
+  onSignOut,
   onProfileUpdated,
   onOpenCard,
   onEditCard,
@@ -89,6 +106,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Admin email/password login form state
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [pastedVerifyLink, setPastedVerifyLink] = useState('');
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [cards, setCards] = useState<BusinessCard[]>([]);
@@ -148,68 +172,127 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setError(null);
   };
 
-  // Guard 1: Not signed in
-  if (!userProfile) {
-    return (
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-        <div className="glass-surface rounded-3xl p-6 sm:p-8 text-center space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-2xl glass-well-sm flex items-center justify-center text-teal-700 dark:text-cyan-300">
-            <ShieldCheck className="w-7 h-7" />
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
-            ورود به پنل مدیریت DigiVcard
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
-            برای دسترسی به بخش مدیریت کاربران، کارت‌ها، تراکنش‌ها و نظارت، ابتدا با
-            حساب ادمین وارد شوید.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => onOpenAuth('برای ورود به پنل ادمین، وارد حساب کاربری شوید.')}
-              className="glass-btn-primary px-6 py-3 min-h-[46px] rounded-xl text-sm font-bold"
-            >
-              ورود با حساب ادمین
-            </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className="glass-btn px-5 py-3 min-h-[46px] rounded-xl text-sm font-semibold text-slate-700 dark:text-zinc-200"
-            >
-              بازگشت به صفحه اصلی
-            </button>
-          </div>
-        </div>
-      </main>
-    );
-  }
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedEmail = loginEmail.trim();
+    if (!trimmedEmail || !loginPassword) {
+      setError('لطفاً ایمیل و رمز عبور ادمین را وارد کنید.');
+      return;
+    }
+    setLoginBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const user = await signInWithEmail(trimmedEmail, loginPassword);
+      setLoginPassword('');
+      if (!isPasswordUserVerified(user)) {
+        try {
+          await resendCurrentUserVerification();
+        } catch {
+          // Non-blocking if rate-limited
+        }
+        onAdminPendingVerification(user.email || trimmedEmail);
+        showToast(
+          'لینک تایید به ایمیل شما ارسال شد. پس از کلیک روی لینک داخل ایمیل، تایید را بررسی کنید.'
+        );
+        return;
+      }
+      await onAdminAuthenticated(user);
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setLoginBusy(false);
+    }
+  };
 
-  // Guard 2: Bootstrapped admin signed in, awaiting email verification
-  if (userProfile.isPendingAdminVerification) {
+  const handleAdminPasswordReset = async () => {
+    const trimmedEmail = loginEmail.trim();
+    if (!trimmedEmail) {
+      setError('لطفاً ابتدا نشانی ایمیل ادمین را وارد کنید.');
+      return;
+    }
+    setLoginBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await sendPasswordReset(trimmedEmail);
+      showToast('لینک بازیابی رمز عبور به ایمیل واردشده ارسال شد.');
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const handleVerifyAdminLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pastedVerifyLink.trim()) {
+      setError('لطفاً لینک تایید داخل ایمیل را وارد کنید.');
+      return;
+    }
+    setBusyKey('verify-link');
+    setError(null);
+    setNotice(null);
+    try {
+      const refreshed = await verifyEmailWithActionLinkOrCode(pastedVerifyLink);
+      if (refreshed && isPasswordUserVerified(refreshed)) {
+        setPastedVerifyLink('');
+        await onAdminAuthenticated(refreshed);
+        return;
+      }
+      showToast('ایمیل تایید شد؛ لطفاً با ایمیل و رمز عبور وارد شوید.');
+      setPastedVerifyLink('');
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  // Guard 1: Bootstrapped admin signed in, awaiting email verification
+  if (pendingAdminEmail || userProfile?.isPendingAdminVerification) {
+    const emailToVerify = pendingAdminEmail || userProfile?.email || '';
     return (
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-        <div className="glass-surface rounded-3xl p-6 sm:p-8 text-center space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-2xl glass-well-sm flex items-center justify-center text-amber-600 dark:text-amber-300">
-            <MailCheck className="w-7 h-7" />
+      <main className="max-w-lg mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-5">
+          <div className="text-center space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-2xl glass-well-sm flex items-center justify-center text-amber-600 dark:text-amber-300">
+              <MailCheck className="w-7 h-7" />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
+              تایید ایمیل برای فعال‌سازی پنل ادمین
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-zinc-300 leading-relaxed">
+              برای حفاظت امنیتی پایگاه‌داده، یک‌بار لینک تایید ارسال‌شده به ایمیل زیر
+              را باز کنید تا دسترسی کامل پنل ادمین فعال شود.
+            </p>
+            {emailToVerify && (
+              <p
+                dir="ltr"
+                className="text-xs font-mono font-semibold text-teal-800 dark:text-cyan-300 break-all"
+              >
+                {emailToVerify}
+              </p>
+            )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
-            تایید ایمیل برای فعال‌سازی پنل ادمین
-          </h1>
-          <p className="text-sm text-slate-700 dark:text-zinc-300 leading-relaxed">
-            حساب شما با ایمیل ادمین ثبت شده است، اما برای حفاظت امنیتی پایگاه‌داده
-            لازم است لینک تایید ارسال‌شده به صندوق ورودی ایمیلتان را یک‌بار تایید کنید.
-          </p>
+
           {notice && (
-            <div className="glass-well-sm p-3 rounded-xl text-xs font-medium text-teal-800 dark:text-cyan-200">
-              {notice}
+            <div className="glass-well-sm p-3 rounded-xl text-xs font-medium text-teal-800 dark:text-cyan-200 flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{notice}</span>
             </div>
           )}
           {error && (
-            <div className="glass-well-sm p-3 rounded-xl text-xs font-medium text-rose-700 dark:text-rose-300">
-              {error}
+            <div
+              role="alert"
+              className="glass-well-sm p-3 rounded-xl border border-rose-500/40 text-xs font-medium text-rose-700 dark:text-rose-300 flex items-start gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+
+          <div className="space-y-2.5">
             <button
               type="button"
               disabled={busyKey === 'verify-reload'}
@@ -217,10 +300,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 setBusyKey('verify-reload');
                 setError(null);
                 try {
-                  const reloaded = await reloadCurrentUserProfile();
-                  await onProfileUpdated();
-                  if (!reloaded?.isAdmin) {
+                  if (pendingAdminEmail) {
+                    const refreshed = await refreshAuthenticatedUser();
+                    if (refreshed && isPasswordUserVerified(refreshed)) {
+                      await onAdminAuthenticated(refreshed);
+                      return;
+                    }
                     setError('ایمیل هنوز تایید نشده است. لطفاً لینک داخل ایمیل را باز کنید.');
+                  } else {
+                    const reloaded = await reloadCurrentUserProfile();
+                    await onProfileUpdated();
+                    if (!reloaded?.isAdmin) {
+                      setError('ایمیل هنوز تایید نشده است. لطفاً لینک داخل ایمیل را باز کنید.');
+                    }
                   }
                 } catch (err) {
                   setError(err instanceof Error ? err.message : 'خطا در بررسی وضعیت.');
@@ -228,31 +320,209 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   setBusyKey(null);
                 }
               }}
-              className="glass-btn-primary px-5 py-3 min-h-[46px] rounded-xl text-sm font-bold inline-flex items-center gap-2 disabled:opacity-60"
+              className="glass-btn-primary w-full px-5 py-3 min-h-[46px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw
+                className={`w-4 h-4 ${busyKey === 'verify-reload' ? 'animate-spin' : ''}`}
+              />
               بررسی مجدد تایید ایمیل
             </button>
-            <button
-              type="button"
-              disabled={busyKey === 'verify-send'}
-              onClick={async () => {
-                setBusyKey('verify-send');
-                setError(null);
-                try {
-                  await resendCurrentUserVerification();
-                  showToast('ایمیل تایید مجدداً ارسال شد. پوشه Inbox و Spam را بررسی کنید.');
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : 'خطا در ارسال ایمیل.');
-                } finally {
-                  setBusyKey(null);
-                }
-              }}
-              className="glass-btn px-5 py-3 min-h-[46px] rounded-xl text-sm font-semibold text-slate-800 dark:text-zinc-100 disabled:opacity-60"
-            >
-              ارسال مجدد لینک تایید
-            </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={busyKey === 'verify-send'}
+                onClick={async () => {
+                  setBusyKey('verify-send');
+                  setError(null);
+                  try {
+                    await resendCurrentUserVerification();
+                    showToast('ایمیل تایید مجدداً ارسال شد. پوشه Inbox و Spam را بررسی کنید.');
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'خطا در ارسال ایمیل.');
+                  } finally {
+                    setBusyKey(null);
+                  }
+                }}
+                className="glass-btn px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-slate-800 dark:text-zinc-100 disabled:opacity-60"
+              >
+                ارسال مجدد لینک تایید
+              </button>
+              <button
+                type="button"
+                disabled={busyKey === 'verify-signout'}
+                onClick={async () => {
+                  setBusyKey('verify-signout');
+                  setError(null);
+                  setNotice(null);
+                  try {
+                    await onSignOut();
+                  } finally {
+                    setBusyKey(null);
+                  }
+                }}
+                className="glass-btn px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                خروج / تغییر حساب
+              </button>
+            </div>
           </div>
+
+          <form
+            onSubmit={handleVerifyAdminLink}
+            className="glass-well-sm p-3.5 rounded-2xl space-y-2.5"
+          >
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-zinc-200">
+              اگر با کلیک روی لینک ایمیل تغییری ندیدید، لینک داخل ایمیل را اینجا جای‌گذاری کنید:
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                dir="ltr"
+                value={pastedVerifyLink}
+                onChange={(e) => setPastedVerifyLink(e.target.value)}
+                placeholder="https://...firebaseapp.com/__/auth/action?..."
+                className="glass-input flex-1 min-w-0 px-3 py-2 min-h-[40px] rounded-xl text-left text-xs text-slate-900 dark:text-zinc-100"
+              />
+              <button
+                type="submit"
+                disabled={busyKey === 'verify-link' || !pastedVerifyLink.trim()}
+                className="glass-btn px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-teal-800 dark:text-cyan-200 inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+              >
+                <Link2 className="w-3.5 h-3.5" />
+                اعمال تایید
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  // Guard 2: Not signed in — Dedicated Email & Password Admin Login Form
+  if (!userProfile) {
+    return (
+      <main className="max-w-md mx-auto px-4 sm:px-6 py-10 sm:py-16">
+        <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="text-center space-y-2.5">
+            <div className="w-14 h-14 mx-auto rounded-2xl glass-well-sm flex items-center justify-center text-teal-700 dark:text-cyan-300">
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
+              ورود به پنل ادمین DigiVcard
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+              برای دسترسی به مدیریت کاربران، کارت‌ها، تراکنش‌ها و گزارش‌ها، با ایمیل
+              و رمز عبور مدیر وارد شوید.
+            </p>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="glass-well-sm p-3.5 rounded-xl border border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-semibold leading-relaxed flex items-start gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {notice && (
+            <div className="glass-well-sm p-3.5 rounded-xl text-teal-800 dark:text-cyan-200 text-xs font-medium leading-relaxed flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{notice}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="admin-login-email"
+                className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5"
+              >
+                ایمیل ادمین
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="admin-login-email"
+                  type="email"
+                  dir="ltr"
+                  required
+                  autoComplete="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="admin@example.com"
+                  className="glass-input w-full pr-10 pl-3.5 py-2.5 min-h-[46px] rounded-xl text-left text-sm text-slate-900 dark:text-zinc-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="admin-login-password"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
+                  رمز عبور
+                </label>
+                <button
+                  type="button"
+                  disabled={loginBusy}
+                  onClick={() => void handleAdminPasswordReset()}
+                  className="text-[11px] font-medium text-slate-600 dark:text-zinc-400 hover:text-teal-700 dark:hover:text-cyan-300 disabled:opacity-50"
+                >
+                  فراموشی رمز عبور
+                </button>
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="admin-login-password"
+                  type={showLoginPassword ? 'text' : 'password'}
+                  dir="ltr"
+                  required
+                  minLength={6}
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="glass-input w-full pr-10 pl-11 py-2.5 min-h-[46px] rounded-xl text-left text-sm text-slate-900 dark:text-zinc-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                  aria-label={showLoginPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                  className="absolute inset-y-0 left-1.5 my-auto w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-100"
+                >
+                  {showLoginPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loginBusy}
+              className="glass-btn-primary w-full px-5 py-3 min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              {loginBusy ? 'در حال بررسی اطلاعات...' : 'ورود به پنل ادمین'}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={onBack}
+            className="glass-btn w-full px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+            بازگشت به صفحه اصلی
+          </button>
         </div>
       </main>
     );
@@ -261,7 +531,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // Guard 3: Non-admin user
   if (!userProfile.isAdmin) {
     return (
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+      <main className="max-w-lg mx-auto px-4 sm:px-6 py-12">
         <div className="glass-surface rounded-3xl p-6 sm:p-8 text-center space-y-4">
           <div className="w-14 h-14 mx-auto rounded-2xl glass-well-sm flex items-center justify-center text-rose-600 dark:text-rose-300">
             <ShieldAlert className="w-7 h-7" />
@@ -269,17 +539,37 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
             دسترسی غیرمجاز
           </h1>
-          <p className="text-sm text-slate-600 dark:text-zinc-300">
+          <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
             حساب فعلی ({userProfile.email || userProfile.uid}) مجوز دسترسی به پنل
             مدیریت سامانه را ندارد.
           </p>
-          <button
-            type="button"
-            onClick={onBack}
-            className="glass-btn-primary px-6 py-3 min-h-[46px] rounded-xl text-sm font-bold"
-          >
-            بازگشت به خانه
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={busyKey === 'switch-admin'}
+              onClick={async () => {
+                setBusyKey('switch-admin');
+                setError(null);
+                setNotice(null);
+                try {
+                  await onSignOut();
+                } finally {
+                  setBusyKey(null);
+                }
+              }}
+              className="glass-btn-primary px-5 py-3 min-h-[46px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              <LogOut className="w-4 h-4" />
+              خروج و ورود با حساب ادمین
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              className="glass-btn px-5 py-3 min-h-[46px] rounded-xl text-sm font-semibold text-slate-700 dark:text-zinc-200"
+            >
+              بازگشت به خانه
+            </button>
+          </div>
         </div>
       </main>
     );

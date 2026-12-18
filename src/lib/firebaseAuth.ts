@@ -229,7 +229,17 @@ export async function resendCurrentUserVerification(): Promise<void> {
   if (!auth.currentUser) {
     throw new Error('ابتدا وارد حساب کاربری خود شوید.');
   }
-  await sendEmailVerification(auth.currentUser);
+  try {
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : undefined;
+    if (origin) {
+      await sendEmailVerification(auth.currentUser, { url: origin });
+    } else {
+      await sendEmailVerification(auth.currentUser);
+    }
+  } catch {
+    await sendEmailVerification(auth.currentUser);
+  }
 }
 
 export async function ensureUserProfile(
