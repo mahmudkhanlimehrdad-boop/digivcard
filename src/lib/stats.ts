@@ -56,8 +56,12 @@ export async function recordCardStat(
 
   if (metric === 'totalViews' && typeof window !== 'undefined') {
     const key = `kartnegar_viewed_${cardId}`;
-    if (window.sessionStorage.getItem(key)) return;
-    window.sessionStorage.setItem(key, '1');
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, '1');
+    } catch {
+      // Ignore sessionStorage restrictions in private mode / iframes
+    }
   }
 
   const path = `cardStats/${cardId}`;

@@ -38,7 +38,9 @@ export const SOCIAL_PLATFORMS: SocialPlatformMeta[] = [
       if (!trimmed) return '';
       if (/^https?:\/\//i.test(trimmed)) return trimmed;
       let digits = toEnglishDigits(trimmed).replace(/\D/g, '');
-      if (digits.startsWith('0')) {
+      if (digits.startsWith('00')) {
+        digits = digits.slice(2);
+      } else if (digits.startsWith('0')) {
         digits = `98${digits.slice(1)}`;
       }
       return `https://wa.me/${digits}`;

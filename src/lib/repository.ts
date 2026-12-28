@@ -123,7 +123,11 @@ function buildFirestoreCardPayload(
 
   const addOptStr = (key: string, val: string | undefined, max: number) => {
     const clean = val?.trim();
-    if (clean) payload[key] = clean.slice(0, max);
+    if (clean) {
+      payload[key] = clean.slice(0, max);
+    } else if (!isCreate) {
+      payload[key] = '';
+    }
   };
 
   addOptStr('jobTitle', card.jobTitle, 140);
@@ -199,9 +203,14 @@ async function syncNearbyDirectoryEntry(
       updatedAt: serverTimestamp(),
     };
 
+    const isExistingEntry = existingSnap.exists();
     const addOptStr = (key: string, val: string | undefined, max: number) => {
       const clean = val?.trim();
-      if (clean) entry[key] = clean.slice(0, max);
+      if (clean) {
+        entry[key] = clean.slice(0, max);
+      } else if (isExistingEntry) {
+        entry[key] = '';
+      }
     };
 
     addOptStr('jobTitle', card.jobTitle, 140);
@@ -532,7 +541,11 @@ class HybridFirebaseCardRepository implements CardRepository {
 
     if (cardSlug) {
       try {
-        await deleteDoc(doc(db, 'slugs', cardSlug));
+        const slugRef = doc(db, 'slugs', cardSlug);
+        const slugSnap = await getDoc(slugRef);
+        if (slugSnap.exists()) {
+          await deleteDoc(slugRef);
+        }
       } catch (error) {
         handleFirestoreError(error, OperationType.DELETE, `slugs/${cardSlug}`);
       }
@@ -549,7 +562,11 @@ class HybridFirebaseCardRepository implements CardRepository {
     }
 
     try {
-      await deleteDoc(doc(db, 'cardStats', id));
+      const statsRef = doc(db, 'cardStats', id);
+      const statsSnap = await getDoc(statsRef);
+      if (statsSnap.exists()) {
+        await deleteDoc(statsRef);
+      }
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `cardStats/${id}`);
     }

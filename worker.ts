@@ -61,6 +61,7 @@ interface RawNearbyRecord {
   locationUpdatedAt?: string;
   geohash: string;
   updatedAt: string;
+  ownerId?: string;
   source: 'firestore' | 'sample-b';
 }
 
@@ -240,6 +241,7 @@ async function fetchFirestoreByGeohashPrefixes(
                 : undefined,
             geohash,
             updatedAt: toIsoString(d.updatedAt),
+            ownerId: typeof d.ownerId === 'string' ? d.ownerId : undefined,
             source: d.isSampleB ? 'sample-b' : 'firestore',
           });
         }
@@ -264,6 +266,7 @@ async function handleNearbySearch(request: Request, env: WorkerEnv): Promise<Res
     guild?: unknown;
     sort?: unknown;
     excludeIds?: unknown;
+    excludeOwnerId?: unknown;
   } = {};
 
   try {
@@ -303,6 +306,10 @@ async function handleNearbySearch(request: Request, env: WorkerEnv): Promise<Res
       ? body.excludeIds.filter((v): v is string => typeof v === 'string').slice(0, 100)
       : []
   );
+  const excludeOwnerId =
+    typeof body.excludeOwnerId === 'string' && body.excludeOwnerId.trim()
+      ? body.excludeOwnerId.trim()
+      : null;
 
   const geohashPrefixes = getGeohashSearchPrefixes(lat, lng, radiusKm);
   const firestoreRecords = await fetchFirestoreByGeohashPrefixes(geohashPrefixes);
@@ -344,6 +351,9 @@ async function handleNearbySearch(request: Request, env: WorkerEnv): Promise<Res
 
   for (const item of candidates) {
     if (excludeSet.has(item.id)) continue;
+    if (excludeOwnerId && item.source !== 'sample-b' && item.ownerId === excludeOwnerId) {
+      continue;
+    }
     if (guildFilter !== 'all' && item.guild !== guildFilter) continue;
 
     const distanceKm = haversineDistanceKm(lat, lng, item.lat, item.lng);

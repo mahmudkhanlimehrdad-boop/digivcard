@@ -25,6 +25,15 @@ const CITY_PRESETS: { name: string; lat: number; lng: number }[] = [
 
 const DEFAULT_CENTER: CardLocation = { lat: 35.6892, lng: 51.389 };
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function createCustomPinIcon(floating = false): L.DivIcon {
   if (floating) {
     return L.divIcon({
@@ -93,8 +102,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
       if (!editable && (title || address)) {
         const popupHtml = `<div style="font-family:Vazirmatn,sans-serif;direction:rtl;text-align:right;min-width:140px;">
-          ${title ? `<div style="font-weight:700;font-size:13px;margin-bottom:2px;">${title}</div>` : ''}
-          ${address ? `<div style="font-size:11px;color:#475569;line-height:1.5;">${address}</div>` : ''}
+          ${title ? `<div style="font-weight:700;font-size:13px;margin-bottom:2px;">${escapeHtml(title)}</div>` : ''}
+          ${address ? `<div style="font-size:11px;color:#475569;line-height:1.5;">${escapeHtml(address)}</div>` : ''}
         </div>`;
         marker.bindPopup(popupHtml);
       }
@@ -158,10 +167,20 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       markerRef.current.setLatLng([target.lat, target.lng]);
       markerRef.current.setIcon(createCustomPinIcon(floating));
     } else if (location) {
-      markerRef.current = L.marker([target.lat, target.lng], {
+      const lazyMarker = L.marker([target.lat, target.lng], {
         icon: createCustomPinIcon(floating),
         draggable: editable,
       }).addTo(map);
+      if (editable) {
+        lazyMarker.on('dragend', () => {
+          const pos = lazyMarker.getLatLng();
+          onChange?.({
+            lat: Number(pos.lat.toFixed(6)),
+            lng: Number(pos.lng.toFixed(6)),
+          });
+        });
+      }
+      markerRef.current = lazyMarker;
     }
 
     map.setView([target.lat, target.lng], location ? Math.max(map.getZoom(), 14) : 11);

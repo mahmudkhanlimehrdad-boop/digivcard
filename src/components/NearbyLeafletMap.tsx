@@ -45,6 +45,15 @@ function createCenterIcon(): L.DivIcon {
   });
 }
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function createCardPinIcon(
   guild: GuildType,
   isSelected: boolean,
@@ -55,7 +64,7 @@ function createCardPinIcon(
   const scaleRing = isSelected
     ? 'box-shadow:0 0 0 4px rgba(15,118,110,0.35),0 6px 14px rgba(0,0,0,0.35);transform:scale(1.08);'
     : 'box-shadow:0 4px 10px rgba(0,0,0,0.28);';
-  const shortChar = (label || 'ک').trim().charAt(0);
+  const shortChar = escapeHtml((label || 'ک').trim().charAt(0));
 
   return L.divIcon({
     className: 'kartnegar-nearby-pin',
@@ -208,10 +217,10 @@ export const NearbyLeafletMap: React.FC<NearbyLeafletMapProps> = ({
       });
 
       const popupHtml = `<div style="font-family:Vazirmatn,sans-serif;direction:rtl;text-align:right;min-width:160px;">
-        <div style="font-weight:800;font-size:13px;color:#0f172a;">${item.fullName}</div>
-        <div style="font-size:11px;color:#475569;margin-top:2px;">${item.jobTitle}</div>
+        <div style="font-weight:800;font-size:13px;color:#0f172a;">${escapeHtml(item.fullName)}</div>
+        <div style="font-size:11px;color:#475569;margin-top:2px;">${escapeHtml(item.jobTitle)}</div>
         ${item.floatingLocation ? `<div style="font-size:10px;font-weight:700;color:#0891b2;margin-top:3px;">موقعیت مکانی شناور (لحظه‌ای)</div>` : ''}
-        <div style="font-size:11px;font-weight:700;color:#0f766e;margin-top:4px;">فاصله: ${item.distanceLabelFa}</div>
+        <div style="font-size:11px;font-weight:700;color:#0f766e;margin-top:4px;">فاصله: ${escapeHtml(item.distanceLabelFa)}</div>
       </div>`;
 
       marker.bindPopup(popupHtml);

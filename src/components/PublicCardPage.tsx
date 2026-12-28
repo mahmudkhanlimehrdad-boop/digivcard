@@ -172,9 +172,25 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
     return () => unsubscribe();
   }, [cardId, isFloatingCard, hasCloudOwner]);
 
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setFeedback(msg);
-    setTimeout(() => setFeedback(null), 2400);
+    if (toastTimerRef.current !== null) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setFeedback(null);
+      toastTimerRef.current = null;
+    }, 2400);
   }, []);
 
   const cardRef = useRef(card);
@@ -404,7 +420,9 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
           <div className="grid grid-cols-3 gap-2.5">
             <a
               href={cleanPhone ? `tel:${cleanPhone}` : undefined}
-              onClick={() => void recordCardStat(card.id, 'totalCalls', card.isDemo)}
+              onClick={() => {
+                if (cleanPhone) void recordCardStat(card.id, 'totalCalls', card.isDemo);
+              }}
               className={`glass-btn px-3 py-3 min-h-[48px] rounded-2xl text-slate-800 dark:text-zinc-100 text-xs font-semibold flex flex-col items-center justify-center gap-1 ${
                 !cleanPhone ? 'opacity-50 pointer-events-none' : ''
               }`}
@@ -415,7 +433,9 @@ export const PublicCardPage: React.FC<PublicCardPageProps> = ({
 
             <a
               href={cleanPhone ? `sms:${cleanPhone}` : undefined}
-              onClick={() => void recordCardStat(card.id, 'totalSms', card.isDemo)}
+              onClick={() => {
+                if (cleanPhone) void recordCardStat(card.id, 'totalSms', card.isDemo);
+              }}
               className={`glass-btn px-3 py-3 min-h-[48px] rounded-2xl text-slate-800 dark:text-zinc-100 text-xs font-semibold flex flex-col items-center justify-center gap-1 ${
                 !cleanPhone ? 'opacity-50 pointer-events-none' : ''
               }`}

@@ -226,6 +226,16 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
     cardRef.current.style.setProperty('--my', '50%');
   };
 
+  const bankCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (bankCopyTimerRef.current !== null) {
+        clearTimeout(bankCopyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopyBankCard = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!normalizedCard.bankCardNumber) return;
@@ -233,7 +243,13 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
     const ok = await copyToClipboard(digitsOnly);
     if (ok) {
       setCopiedBank(true);
-      setTimeout(() => setCopiedBank(false), 1800);
+      if (bankCopyTimerRef.current !== null) {
+        clearTimeout(bankCopyTimerRef.current);
+      }
+      bankCopyTimerRef.current = setTimeout(() => {
+        setCopiedBank(false);
+        bankCopyTimerRef.current = null;
+      }, 1800);
     }
   };
 
@@ -427,16 +443,12 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
                     : 'مشاهده موقعیت روی نقشه')}
               </span>
             </div>
-          ) : (
+          ) : onAddressClick ? (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                if (onAddressClick) {
-                  onAddressClick();
-                } else if (googleMapsUrl) {
-                  window.open(googleMapsUrl, '_blank', 'noopener,noreferrer');
-                }
+                onAddressClick();
               }}
               className="flex items-start gap-1.5 text-right min-w-0 flex-1"
             >
@@ -448,6 +460,32 @@ export const CardRenderer: React.FC<CardRendererProps> = ({
                     : 'مشاهده موقعیت روی نقشه')}
               </span>
             </button>
+          ) : googleMapsUrl ? (
+            <a
+              href={googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-start gap-1.5 text-right min-w-0 flex-1"
+            >
+              <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ac)' }} />
+              <span className={compact ? 'truncate' : 'leading-relaxed'}>
+                {normalizedCard.address ||
+                  (normalizedCard.floatingLocation || normalizedCard.guild === 'personal'
+                    ? 'موقعیت مکانی شناور (لحظه‌ای)'
+                    : 'مشاهده موقعیت روی نقشه')}
+              </span>
+            </a>
+          ) : (
+            <div className="flex items-start gap-1.5 text-right min-w-0 flex-1">
+              <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ac)' }} />
+              <span className={compact ? 'truncate' : 'leading-relaxed'}>
+                {normalizedCard.address ||
+                  (normalizedCard.floatingLocation || normalizedCard.guild === 'personal'
+                    ? 'موقعیت مکانی شناور (لحظه‌ای)'
+                    : 'مشاهده موقعیت روی نقشه')}
+              </span>
+            </div>
           )}
 
           {googleMapsUrl && interactiveLinks && !staticPreview && (

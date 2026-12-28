@@ -24,11 +24,16 @@ export async function uploadCardAssetDataUrl(
     cacheControl: 'public,max-age=31536000',
   }).then(() => getDownloadURL(storageRef));
 
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<string>((_, reject) => {
-    setTimeout(() => reject(new Error('Storage upload timed out')), 8000);
+    timeoutId = setTimeout(() => reject(new Error('Storage upload timed out')), 8000);
   });
 
-  return Promise.race([uploadTask, timeoutPromise]);
+  try {
+    return await Promise.race([uploadTask, timeoutPromise]);
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+  }
 }
 
 export async function uploadCardImageFile(

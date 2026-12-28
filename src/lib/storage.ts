@@ -16,7 +16,11 @@ export function readStoredJson<T>(key: string, fallback: T): T {
 
 export function writeStoredJson<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(key, JSON.stringify(value));
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or restricted-iframe SecurityError
+  }
 }
 
 export function getCardsStorageKey(): string {
@@ -25,12 +29,20 @@ export function getCardsStorageKey(): string {
 
 export function getStoredTheme(): AppTheme {
   if (typeof window === 'undefined') return 'dark';
-  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-  if (saved === 'dark' || saved === 'light') return saved;
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage access errors in restricted browsers
+  }
   return 'dark';
 }
 
 export function saveTheme(theme: AppTheme): void {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage quota or restricted-iframe SecurityError
+  }
 }

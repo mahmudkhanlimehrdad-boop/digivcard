@@ -245,7 +245,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
   const [results, setResults] = useState<NearbyCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
-  const [gpsActive, setGpsActive] = useState(false);
   const [mapSelectActive, setMapSelectActive] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -298,7 +297,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
     (coords: GeolocationCoordinates, isAuto: boolean) => {
       if (isAuto && manualOverrideRef.current) return;
       setHasClearedLocation(false);
-      setGpsActive(true);
       setMapSelectActive(false);
       setSearchCenter({
         lat: Number(coords.latitude.toFixed(6)),
@@ -340,7 +338,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
               applyDetectedCoords(fallbackPos.coords, isAuto);
             },
             () => {
-              setGpsActive(false);
               if (!isAuto) {
                 setGeoStatus(
                   'دسترسی به موقعیت داده نشد؛ موقعیت را دستی تایپ کنید یا روی نقشه کلیک کنید.'
@@ -433,11 +430,10 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
       );
 
       setResults(items);
-      if (items.length > 0 && !items.some((i) => i.id === selectedId)) {
-        setSelectedId(items[0].id);
-      } else if (items.length === 0) {
-        setSelectedId(null);
-      }
+      setSelectedId((prev) => {
+        if (items.length === 0) return null;
+        return prev && items.some((i) => i.id === prev) ? prev : items[0].id;
+      });
     } catch (err) {
       console.error('Nearby search error:', err);
     } finally {
@@ -454,7 +450,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
     ownCardIdSet,
     ownSlugSet,
     userProfile?.uid,
-    selectedId,
   ]);
 
   useEffect(() => {
@@ -469,7 +464,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
   const handleClearEphemeralLocation = () => {
     manualOverrideRef.current = true;
     setHasClearedLocation(true);
-    setGpsActive(false);
     setMapSelectActive(false);
     setGeoStatus(
       'موقعیت مکانی شما از حافظه موقت پاک شد و مرکز جستجو به حالت پیش‌فرض شهر برگشت.'
@@ -509,7 +503,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
             manualOverrideRef.current = true;
             setSearchCenter({ lat: hits[0].lat, lng: hits[0].lng });
             setHasClearedLocation(false);
-            setGpsActive(false);
             setGeoStatus(`موقعیت جستجو به «${hits[0].title}» منتقل شد.`);
             setPlaceHits([]);
           }
@@ -961,7 +954,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
                     manualOverrideRef.current = true;
                     setSearchCenter({ lat: hit.lat, lng: hit.lng });
                     setHasClearedLocation(false);
-                    setGpsActive(false);
                     setMapSelectActive(false);
                     setGeoStatus(`مرکز جستجو روی «${hit.title}» تنظیم شد.`);
                     setPlaceHits([]);
@@ -1169,7 +1161,6 @@ export const NearbyPage: React.FC<NearbyPageProps> = ({
               onChangeCenter={(next) => {
                 manualOverrideRef.current = true;
                 setHasClearedLocation(false);
-                setGpsActive(false);
                 setMapSelectActive(false);
                 setSearchCenter(next);
                 setGeoStatus('مرکز جستجو به نقطه انتخابی روی نقشه منتقل شد.');

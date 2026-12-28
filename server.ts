@@ -38,6 +38,7 @@ const fbApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId);
 
 const ALLOWED_GUILDS = new Set<GuildType>([
+  'personal',
   'restaurant',
   'clinic',
   'shop',
@@ -90,6 +91,8 @@ interface RawNearbyRecord {
   maps: NearbyCardItem['maps'];
   lat: number;
   lng: number;
+  floatingLocation?: boolean;
+  locationUpdatedAt?: string;
   geohash: string;
   updatedAt: string;
   ownerId?: string;
@@ -144,6 +147,14 @@ async function fetchFirestoreByGeohashPrefixes(
             maps: (d.maps as NearbyCardItem['maps']) || {},
             lat,
             lng,
+            floatingLocation:
+              typeof d.floatingLocation === 'boolean'
+                ? d.floatingLocation
+                : d.guild === 'personal',
+            locationUpdatedAt:
+              typeof d.locationUpdatedAt === 'string'
+                ? d.locationUpdatedAt
+                : undefined,
             geohash,
             updatedAt: toIsoString(d.updatedAt),
             ownerId: typeof d.ownerId === 'string' ? d.ownerId : undefined,
@@ -291,6 +302,8 @@ async function startServer() {
         socials: item.socials,
         maps: item.maps,
         location: { lat: item.lat, lng: item.lng },
+        floatingLocation: item.floatingLocation,
+        locationUpdatedAt: item.locationUpdatedAt,
         geohash: item.geohash,
         distanceKm,
         distanceLabelFa: formatDistanceFa(distanceKm),
